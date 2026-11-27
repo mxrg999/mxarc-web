@@ -3,7 +3,7 @@
 //   :8081 (LAN, via the gateway)  the latest successful build, as a static preview
 // Build = copy the media files the content uses → `astro build` with the CMS export → swap into /preview
 //         → if Cloudflare is configured (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CF_PAGES_PROJECT):
-//           `wrangler pages deploy`. Outbound only; nothing here is reachable from the internet.
+//           `wrangler pages deploy`, only when CF_DEPLOY=1 (go-live switch). Outbound only; nothing here is reachable from the internet.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
@@ -16,10 +16,11 @@ const EXPORT = path.join(E.EXPORT_DIR || '/data/export', 'content.json')
 const MEDIA = E.MEDIA_DIR || '/data/media'
 const PREVIEW = E.PREVIEW_DIR || '/preview'
 const APP = process.cwd()
-const CF = E.CLOUDFLARE_API_TOKEN && E.CLOUDFLARE_ACCOUNT_ID && E.CF_PAGES_PROJECT
+const CF_READY = !!(E.CLOUDFLARE_API_TOKEN && E.CLOUDFLARE_ACCOUNT_ID && E.CF_PAGES_PROJECT)
+const CF = CF_READY && E.CF_DEPLOY === '1'   // go-live switch: nothing is published until CF_DEPLOY=1
 
 const st = { state: 'idle', lastOk: null, lastError: null, error: null, took: null, log: [],
-  deploy: CF ? 'cloudflare' : 'off (no Cloudflare token yet)', lastDeploy: null,
+  deploy: CF ? 'cloudflare' : CF_READY ? 'paused (go-live switch CF_DEPLOY=0)' : 'off (no Cloudflare token yet)', lastDeploy: null,
   previewUrl: E.PREVIEW_URL || null, liveUrl: CF ? (E.LIVE_URL || null) : null }
 let running = false, again = false
 

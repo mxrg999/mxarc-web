@@ -42,5 +42,6 @@ services:
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
       CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
       CF_PAGES_PROJECT: ${CF_PAGES_PROJECT:-}
+      CF_DEPLOY: ${CF_DEPLOY:-0}   # go-live switch: 1 = every build is also deployed to Cloudflare Pages
     ports: ["8081:8081"]
     volumes: ["./data/media:/data/media:ro", "./data/export:/data/export:ro", "./data/preview:/preview"]
