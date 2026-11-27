@@ -18,6 +18,10 @@ const PREVIEW = E.PREVIEW_DIR || '/preview'
 const APP = process.cwd()
 const CF_READY = !!(E.CLOUDFLARE_API_TOKEN && E.CLOUDFLARE_ACCOUNT_ID && E.CF_PAGES_PROJECT)
 const CF = CF_READY && E.CF_DEPLOY === '1'   // go-live switch: nothing is published until CF_DEPLOY=1
+// Andromeda heartbeat: sanitized JSON from the gateway's pulse helper (LAN only), baked into /andromeda at build time.
+const PULSE_URL = E.PULSE_URL || ''
+const PULSE_FILE = path.join(process.cwd(), 'pulse.json')
+const PULSE_EVERY = Number(E.PULSE_EVERY_MIN || 0)
 
 const st = { state: 'idle', lastOk: null, lastError: null, error: null, took: null, log: [],
   deploy: CF ? 'cloudflare' : CF_READY ? 'paused (go-live switch CF_DEPLOY=0)' : 'off (no Cloudflare token yet)', lastDeploy: null,
@@ -52,6 +56,28 @@ async function copyMedia(content) {
   return n
 }
 
+// Second whitelist on our side: only these keys/types ever reach the public site.
+function cleanPulse(p) {
+  const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null)
+  const bool = (x) => (typeof x === 'boolean' ? x : null)
+  return {
+    at: num(p.at), online: bool(p.online), orbits: num(p.orbits), flow: num(p.flow),
+    shield: num(p.shield), shield_pct: num(p.shield_pct), memory_tb: num(p.memory_tb), snapshots: num(p.snapshots),
+    backup_ok: bool(p.backup_ok),
+    mind: p.mind ? { awake: bool(p.mind.awake), minds: num(p.mind.minds) } : null,
+    stars: Array.isArray(p.stars) ? p.stars.slice(0, 8).map((x) => ({ kind: x.kind === 'storage' ? 'storage' : 'compute', on: !!x.on, load: num(x.load) ?? 0 })) : [],
+  }
+}
+async function fetchPulse() {
+  if (!PULSE_URL) return
+  try {
+    const r = await fetch(PULSE_URL, { signal: AbortSignal.timeout(10000) })
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    await fsp.writeFile(PULSE_FILE, JSON.stringify(cleanPulse(await r.json())))
+    log('pulse ok')
+  } catch (e) { log(`pulse unavailable (${e.message}); keeping the last one`) }
+}
+
 async function build() {
   if (running) { again = true; return }
   running = true; st.state = 'building'; st.error = null
@@ -61,7 +87,8 @@ async function build() {
     log(`export ${content.exportedAt}: ${content.posts.length} posts, ${content.projects.length} projects, ${content.experience.length} experience`)
     log(`media: ${await copyMedia(content)} files`)
     await fsp.rm(path.join(APP, 'dist'), { recursive: true, force: true })
-    await run('npx', ['astro', 'build'], { CONTENT_FILE: EXPORT })
+    await fetchPulse()
+    await run('npx', ['astro', 'build'], { CONTENT_FILE: EXPORT, PULSE_FILE: fs.existsSync(PULSE_FILE) ? PULSE_FILE : '' })
     log('astro build ok')
     await fsp.mkdir(PREVIEW, { recursive: true })   // preview is a volume: replace its contents in place
     for (const f of await fsp.readdir(PREVIEW)) await fsp.rm(path.join(PREVIEW, f), { recursive: true, force: true })
@@ -111,3 +138,5 @@ http.createServer(async (req, res) => {
 
 log(`builder up; deploy: ${st.deploy}`)
 if (fs.existsSync(EXPORT)) void build()
+// Keep the Andromeda page's heartbeat fresh (each run is a full build + deploy, so keep this to a few per day).
+if (PULSE_URL && PULSE_EVERY >= 30) setInterval(() => { if (fs.existsSync(EXPORT)) void build() }, PULSE_EVERY * 60e3)

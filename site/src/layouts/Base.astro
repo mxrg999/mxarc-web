@@ -2,8 +2,8 @@
 import { profile } from '../lib/data'
 import '../styles/site.css'
 
-interface Props { title?: string; description?: string; image?: string | null; type?: string; bare?: boolean; landing?: boolean }
-const { title, description, image, type = 'website', bare = false, landing = false } = Astro.props
+interface Props { title?: string; description?: string; image?: string | null; type?: string; bare?: boolean; landing?: boolean; noindex?: boolean }
+const { title, description, image, type = 'website', bare = false, landing = false, noindex = false } = Astro.props
 // Landing-only mode: the other pages are parked as _*.astro (Astro skips them). Flip to true and rename them back to re-open.
 const FULL_SITE = false
 const pageTitle = title ? `${title} · ${profile.siteTitle}` : `${profile.name} · ${profile.siteTitle}`
@@ -18,6 +18,7 @@ const ogImage = image ? new URL(image, Astro.site).href : null
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{pageTitle}</title>
   <meta name="description" content={desc} />
+  {noindex && <meta name="robots" content="noindex, nofollow" />}
   <link rel="canonical" href={canonical} />
   <meta property="og:type" content={type} />
   <meta property="og:title" content={pageTitle} />

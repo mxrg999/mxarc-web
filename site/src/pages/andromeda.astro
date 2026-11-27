@@ -1,0 +1,203 @@
+---
+// Unlisted: mxarc.com/andromeda. A living picture of the homelab, from a sanitized heartbeat (src/lib/pulse.ts).
+// No names, addresses, versions or presence signals. Only coarse "is it alive" numbers, rounded and an hour old.
+import Base from '../layouts/Base.astro'
+import { pulse } from '../lib/pulse'
+
+const p = pulse
+const on = p.stars.filter((s: any) => s.on).length
+const fmt = (n: number) => n.toLocaleString('en-GB')
+const flowWord = ['resting', 'quiet', 'calm', 'steady', 'busy', 'rushing'][p.flow ?? 2] || 'steady'
+const lines = [
+  on && { g: '✦', t: `${on} star${on === 1 ? '' : 's'} awake` },
+  p.orbits != null && { g: '◌', t: `${p.orbits} worlds in orbit` },
+  p.flow != null && { g: '≈', t: `data flowing · ${flowWord}` },
+  p.shield != null && { g: '◈', t: `~${fmt(p.shield)} trackers turned away today` },
+  p.memory_tb != null && { g: '◇', t: `${p.memory_tb} TB remembered${p.snapshots ? ` · ${p.snapshots} snapshots` : ''}${p.backup_ok ? ' · backed up' : ''}` },
+  p.mind?.awake && { g: '◎', t: `${p.mind.minds > 1 ? `${p.mind.minds} minds` : 'a mind'} awake` },
+].filter(Boolean) as { g: string; t: string }[]
+---
+<Base landing noindex title="Andromeda" description="A small galaxy of machines in Gothenburg.">
+  <section class="galaxy" aria-label="Andromeda">
+    <canvas id="g" data-pulse={JSON.stringify(p)} aria-hidden="true"></canvas>
+    <div class="g-text">
+      <p class="g-kick rise" style="--d:.4s"><span class="beat"></span>live from Gothenburg</p>
+      <h1 class="rise" style="--d:.6s">Andromeda</h1>
+      <p class="g-sub rise" style="--d:.8s">A small galaxy of machines. It never sleeps.</p>
+      <ul class="g-stats">
+        {lines.map((l, i) => <li class="rise" style={`--d:${1.1 + i * 0.15}s`}><i>{l.g}</i>{l.t}</li>)}
+      </ul>
+      <p class="g-at rise" style={`--d:${1.2 + lines.length * 0.15}s`} data-at={p.at}>last heartbeat · <span>recently</span></p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const cv = document.getElementById('g') as HTMLCanvasElement
+  const P = JSON.parse(cv.dataset.pulse || '{}')
+  const ctx = cv.getContext('2d')!
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // "last heartbeat · 2 h ago", ticking
+  const at = document.querySelector<HTMLElement>('.g-at')
+  const ago = () => {
+    if (!at || !P.at) return
+    const m = Math.max(0, Math.round((Date.now() / 1000 - P.at) / 60))
+    at.querySelector('span')!.textContent = m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`
+  }
+  ago(); setInterval(ago, 30000)
+
+  let seed = 42
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5
+
+  let W = 0, H = 0, R = 0, cx = 0, cy = 0, dpr = 1
+  type Dot = { r: number; a: number; s: number; c: string; al: number; tw: number }
+  let dots: Dot[] = []
+  const COLS = ['#c7d2fe', '#a5b4fc', '#818cf8', '#99f6e4', '#5eead4', '#fde68a', '#ffffff']
+
+  function build() {
+    dpr = Math.min(devicePixelRatio || 1, 2)
+    W = cv.clientWidth; H = cv.clientHeight
+    cv.width = W * dpr; cv.height = H * dpr
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const mobile = W < 700
+    R = Math.min(W * (mobile ? 0.62 : 0.44), H * (mobile ? 0.42 : 0.7))
+    cx = mobile ? W * 0.5 : W * 0.62; cy = mobile ? H * 0.36 : H * 0.48
+    seed = 42; dots = []
+    const N = mobile ? 1800 : 3400, arms = 2
+    for (let i = 0; i < N; i++) {
+      const core = rnd() < 0.22
+      const r = core ? Math.abs(gauss()) * 0.22 : 0.08 + Math.pow(rnd(), 0.8) * 0.95
+      const arm = Math.floor(rnd() * arms)
+      const a = core ? rnd() * Math.PI * 2 : arm * Math.PI + Math.log(r + 0.05) * 2.6 + gauss() * (0.32 + r * 0.3)
+      const warm = r < 0.25 ? 0.5 : 0.08
+      dots.push({ r, a, s: 0.5 + rnd() * (r < 0.2 ? 1.4 : 1.0), c: rnd() < warm ? COLS[5] : COLS[Math.floor(rnd() * 5)], al: 0.25 + rnd() * 0.6, tw: rnd() * 6.28 })
+    }
+  }
+
+  // project a galaxy-plane point (polar) to screen: tilted disc, rotated on screen
+  const TILT = 0.42, ROT = -0.45
+  let mx = 0, my = 0, tx = 0, ty = 0
+  const proj = (r: number, a: number) => {
+    const x = Math.cos(a) * r * R, y = Math.sin(a) * r * R * (TILT + my * 0.08)
+    return [cx + mx * 30 * r + x * Math.cos(ROT) - y * Math.sin(ROT), cy + my * 14 * r + x * Math.sin(ROT) + y * Math.cos(ROT)]
+  }
+
+  // heartbeat-driven actors
+  const stars = (P.stars || []).map((s: any, i: number, all: any[]) => ({ ...s, r: 0.16 + i * 0.11, a: (i / Math.max(1, all.length)) * Math.PI * 2 + 0.6 }))
+  const moons = Array.from({ length: Math.min(24, P.orbits || 0) }, (_, i) => ({ host: i % Math.max(1, stars.length), d: 10 + (i % 4) * 6 + rnd() * 4, sp: 0.6 + rnd() * 0.9, ph: rnd() * 6.28 }))
+  const comets = Array.from({ length: Math.max(1, (P.flow ?? 2) * 2) }, () => ({ t: rnd(), sp: 0.08 + rnd() * 0.12, a: rnd() * 6.28, b: rnd() * 6.28, r1: 0.2 + rnd() * 0.8, r2: 0.2 + rnd() * 0.8 }))
+  const sparkRate = P.shield ? Math.min(3, Math.log10(P.shield) / 2) : 0.5   // deflections per second
+  let sparks: { a: number; t: number }[] = []
+  let lastSpark = 0
+
+  let t0 = performance.now(), raf = 0
+  function frame(now: number) {
+    const t = still ? 30 : (now - t0) / 1000
+    mx += (tx - mx) * 0.04; my += (ty - my) * 0.04
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.fillStyle = '#05060b'; ctx.fillRect(0, 0, W, H)
+    ctx.globalCompositeOperation = 'lighter'
+
+    // core glow; breathes a little faster when a mind is awake
+    const br = 1 + Math.sin(t * (P.mind?.awake ? 1.3 : 0.5)) * 0.06
+    const [gx, gy] = proj(0, 0)
+    let g = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * 0.55 * br)
+    g.addColorStop(0, 'rgba(253,230,138,.35)'); g.addColorStop(0.25, 'rgba(165,180,252,.14)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+    if (P.mind?.awake) {
+      g = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * 0.18)
+      g.addColorStop(0, `rgba(196,181,253,${0.25 + Math.sin(t * 2.2) * 0.1})`); g.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+    }
+
+    // the disc: differential rotation (inner parts turn faster)
+    for (const d of dots) {
+      const a = d.a + t * 0.05 / Math.sqrt(d.r + 0.08)
+      const [x, y] = proj(d.r, a)
+      ctx.globalAlpha = d.al * (0.75 + Math.sin(t * 1.7 + d.tw) * 0.25)
+      ctx.fillStyle = d.c
+      ctx.fillRect(x, y, d.s, d.s)
+    }
+
+    // comets = data flow, arcing between two points of the disc
+    for (const c of comets) {
+      c.t = (c.t + (still ? 0 : c.sp / 60)) % 1
+      const k = c.t, r = c.r1 + (c.r2 - c.r1) * k, a = c.a + (c.b - c.a) * k + t * 0.05
+      const [x, y] = proj(r, a)
+      const lift = Math.sin(Math.PI * k) * R * 0.12
+      g = ctx.createRadialGradient(x, y - lift, 0, x, y - lift, 7)
+      g.addColorStop(0, 'rgba(94,234,212,.9)'); g.addColorStop(1, 'rgba(94,234,212,0)')
+      ctx.globalAlpha = Math.sin(Math.PI * k); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - lift, 7, 0, 7); ctx.fill()
+    }
+
+    // stars = the machines; pulse rate follows their load
+    stars.forEach((s: any) => {
+      const a = s.a + t * 0.05 / Math.sqrt(s.r + 0.08)
+      const [x, y] = proj(s.r, a)
+      s.x = x; s.y = y
+      if (!s.on) { ctx.globalAlpha = 0.3; ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); return }
+      const hz = 0.6 + s.load * 2.4
+      const pu = (Math.sin(t * hz * Math.PI * 2) + 1) / 2
+      const col = s.kind === 'storage' ? '94,234,212' : '165,180,252'
+      g = ctx.createRadialGradient(x, y, 0, x, y, 26 + pu * 10)
+      g.addColorStop(0, `rgba(${col},.9)`); g.addColorStop(0.2, `rgba(${col},.35)`); g.addColorStop(1, `rgba(${col},0)`)
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 36, 0, 7); ctx.fill()
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 2.2 + pu * 0.8, 0, 7); ctx.fill()
+      // cross flare
+      ctx.globalAlpha = 0.35 + pu * 0.3; ctx.strokeStyle = `rgb(${col})`; ctx.lineWidth = 1
+      ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.lineTo(x + 14, y); ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14); ctx.stroke()
+      if (s.kind === 'storage' && P.backup_ok) {             // a quiet ring of memory around storage
+        ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.ellipse(x, y, 18, 18 * TILT, ROT, 0, 7); ctx.stroke()
+      }
+    })
+
+    // moons = running guests, circling their stars
+    for (const m of moons) {
+      const s: any = stars[m.host]; if (!s || s.x == null || !s.on) continue
+      const a = m.ph + t * m.sp
+      const x = s.x + Math.cos(a) * m.d, y = s.y + Math.sin(a) * m.d * TILT * 1.4
+      ctx.globalAlpha = 0.85; ctx.fillStyle = '#e0e7ff'; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, 7); ctx.fill()
+    }
+
+    // sparks = trackers deflected at the edge of the galaxy
+    if (!still && t - lastSpark > 1 / sparkRate) { lastSpark = t; sparks.push({ a: Math.random() * 6.28, t: 0 }) }
+    sparks = sparks.filter((s) => (s.t += 1 / 60) < 0.9)
+    for (const s of sparks) {
+      const [x, y] = proj(1.12, s.a)
+      ctx.globalAlpha = (1 - s.t / 0.9) * 0.8; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1
+      ctx.beginPath(); ctx.ellipse(x, y, 3 + s.t * 22, (3 + s.t * 22) * TILT, ROT, 0, 7); ctx.stroke()
+    }
+
+    ctx.globalAlpha = 1
+    if (!still) raf = requestAnimationFrame(frame)
+  }
+
+  build()
+  addEventListener('resize', () => { build(); if (still) frame(performance.now()) })
+  addEventListener('pointermove', (e) => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5 }, { passive: true })
+  addEventListener('deviceorientation', (e) => {
+    if (e.gamma == null || e.beta == null) return
+    tx = Math.max(-0.5, Math.min(0.5, e.gamma / 60)); ty = Math.max(-0.5, Math.min(0.5, (e.beta - 40) / 80))
+  }, { passive: true })
+  document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden && !still) raf = requestAnimationFrame(frame) })
+  frame(performance.now())
+</script>
+
+<style>
+  .galaxy { position: relative; margin: 0; height: 100vh; height: 100svh; overflow: hidden; background: #05060b; color: #e8e9ec; }
+  #g { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .g-text { position: absolute; z-index: 2; left: max(20px, 6vw); bottom: max(28px, 8vh); max-width: 560px; pointer-events: none; }
+  .g-kick { display: flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #9aa3b2; margin: 0 0 10px; }
+  .beat { width: 7px; height: 7px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 10px #5eead4; animation: beat 1.1s ease-in-out infinite; }
+  @keyframes beat { 0%, 40%, 100% { transform: scale(1); opacity: .7 } 20% { transform: scale(1.6); opacity: 1 } }
+  h1 { font-size: clamp(44px, 8vw, 92px); line-height: .95; letter-spacing: -.045em; margin: 0 0 10px; font-weight: 800;
+    background: linear-gradient(100deg, #e0e7ff, #a5b4fc 50%, #5eead4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .g-sub { color: #b4bbc8; margin: 0 0 22px; font-size: 16px; }
+  .g-stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14.5px; color: #cfd5df; font-variant-numeric: tabular-nums; }
+  .g-stats i { font-style: normal; display: inline-block; width: 22px; color: #a5b4fc; }
+  .g-at { margin: 18px 0 0; font-size: 12.5px; color: #7c8594; letter-spacing: .04em; }
+  @media (max-width: 700px) { .g-text { left: 20px; right: 20px; bottom: 26px; } .g-sub { margin-bottom: 14px; } .g-stats { font-size: 14px; gap: 4px; } }
+  @media (prefers-reduced-motion: reduce) { .beat { animation: none; } }
+</style>
