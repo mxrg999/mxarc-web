@@ -75,6 +75,10 @@ const lines = [
     R = Math.min(W * (mobile ? 0.62 : 0.44), H * (mobile ? 0.42 : 0.7))
     cx = mobile ? W * 0.5 : W * 0.62; cy = mobile ? H * 0.36 : H * 0.48
     NEXUS.x = mobile ? W * 0.14 : W * 0.2; NEXUS.y = mobile ? H * 0.07 : H * 0.17
+    NEXUS.dots = Array.from({ length: 110 }, () => {
+      const r = Math.pow(rnd(), 0.7), arm = rnd() < 0.5 ? 0 : Math.PI
+      return [r, arm + Math.log(r + 0.05) * 2.4 + gauss() * 0.3, 0.4 + rnd() * 0.6] as [number, number, number]
+    })
     seed = 42; dots = []
     const N = mobile ? 1800 : 3400, arms = 2
     for (let i = 0; i < N; i++) {
@@ -106,24 +110,25 @@ const lines = [
   // Hidden notes: click a server, the core, or one of the small flaring stars. Short pitches, nothing sensitive.
   const INFO: Record<string, [string, string, string]> = {
     nova: ['You found a nova', 'NOVA', 'The algorithm, but working for you.'],
-    Orion: ['A server', 'Orion', 'Backups, the gateway, and the glue that holds it all together.'],
-    Vega: ['A server', 'Vega', 'A GPU and room to try things. New ideas start here.'],
-    compute: ['A server', 'A server', 'Quietly doing its job.'],
-    storage: ['Storage', 'The memory', 'Everything worth keeping, snapshotted every hour.'],
+    Orion: ['A server', 'Orion', ''],
+    Vega: ['A server', 'Vega', ''],
+    Atlas: ['A server', 'Atlas', ''],
+    compute: ['A server', 'A server', ''],
     core: ['The core', 'The mind', 'Local AI models. Thinks without leaving the house.'],
-    nexus: ['Another network', 'Nexus', 'A shared learning lab. Lives in its own network.'],
+    nexus: ['Another network', 'Nexus', ''],
   }
   type Hidden = { id: string; r: number; a: number; col: string; every: number; x?: number; y?: number }
   const HIDDEN: Hidden[] = [{ id: 'nova', r: 0.74, a: 2.3, col: '253,224,71', every: 9 }]
   // Nexus sits outside the galaxy: a small, far-away neighbour (fixed on screen, set in build()).
-  const NEXUS: { x: number; y: number } = { x: 0, y: 0 }
+  const NEXUS: { x: number; y: number; dots: [number, number, number][] } = { x: 0, y: 0, dots: [] }
   const card = document.getElementById('nova')!
   const show = (id: string | null) => {
     if (!id) { card.hidden = true; return }
     const [k, t, d] = INFO[id] || INFO.compute
     card.querySelector('.nova-k')!.textContent = k
     card.querySelector('h2')!.textContent = t
-    card.querySelector('.nova-d')!.textContent = d
+    const dd = card.querySelector<HTMLElement>('.nova-d')!
+    dd.textContent = d; dd.hidden = !d
     card.dataset.id = id
     card.hidden = false
   }
@@ -133,13 +138,14 @@ const lines = [
     for (const h of HIDDEN) if (d(h.x, h.y) < 24) return h.id
     if (d(NEXUS.x, NEXUS.y) < 28) return 'nexus'
     for (const s of stars as any[]) {
-      if (d(s.x, s.y) < 26) return s.kind === 'storage' ? 'storage' : s.name && INFO[s.name] ? s.name : 'compute'
+      if (d(s.x, s.y) < 26) return s.name && INFO[s.name] ? s.name : 'compute'
     }
     const [gx, gy] = proj(0, 0)
     if (d(gx, gy) < 34) return 'core'
     return null
   }
   let hoverId: string | null = null
+  const mobileW = () => W < 700
   cv.addEventListener('click', (e) => show(hit(e)))
   cv.addEventListener('pointermove', (e) => { hoverId = hit(e); cv.style.cursor = hoverId ? 'pointer' : '' })
   card.querySelector('.nova-x')!.addEventListener('click', () => show(null))
@@ -205,7 +211,6 @@ const lines = [
       // cross flare
       ctx.globalAlpha = 0.35 + pu * 0.3; ctx.strokeStyle = `rgb(${col})`; ctx.lineWidth = 1
       ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.lineTo(x + 14, y); ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14); ctx.stroke()
-      if (s.name) { ctx.globalAlpha = 0.75; ctx.fillStyle = '#c7d2fe'; ctx.font = '12px ui-sans-serif, system-ui, sans-serif'; ctx.fillText(s.name, x + 12, y - 10) }
       if (s.kind === 'storage' && P.backup_ok) {             // a quiet ring of memory around storage
         ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.ellipse(x, y, 18, 18 * TILT, ROT, 0, 7); ctx.stroke()
       }
@@ -228,14 +233,21 @@ const lines = [
       ctx.beginPath(); ctx.ellipse(x, y, 3 + s.t * 22, (3 + s.t * 22) * TILT, ROT, 0, 7); ctx.stroke()
     }
 
-    // Nexus: a tiny separate galaxy far away, in its own network
+    // Nexus: a tiny separate galaxy far away (its own network). It spins, and drifts in and out of view.
     {
-      const { x, y } = NEXUS, k = 0.5 + Math.sin(t * 0.8) * 0.15 + (hoverId === 'nexus' ? 0.35 : 0)
-      g = ctx.createRadialGradient(x, y, 0, x, y, 22)
-      g.addColorStop(0, `rgba(244,114,182,${0.45 * k})`); g.addColorStop(1, 'rgba(244,114,182,0)')
-      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, 22, 9, -0.6, 0, 7); ctx.fill()
-      ctx.fillStyle = '#fbcfe8'; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fill()
-      ctx.globalAlpha = 0.55; ctx.fillStyle = '#f9a8d4'; ctx.font = '11px ui-sans-serif, system-ui, sans-serif'; ctx.fillText('Nexus', x + 14, y + 14)
+      const { x, y } = NEXUS
+      const wave = (Math.sin((t / 26) * Math.PI * 2 - 1.2) + 1) / 2
+      const vis = hoverId === 'nexus' ? 1 : 0.06 + Math.pow(wave, 3) * 0.94
+      const rot = t * 0.35, RR = mobileW() ? 20 : 30
+      for (const [r, a0, al] of NEXUS.dots) {
+        const a = a0 + rot / Math.sqrt(r + 0.1)
+        const px = Math.cos(a) * r * RR, py = Math.sin(a) * r * RR * 0.45
+        ctx.globalAlpha = al * vis; ctx.fillStyle = r < 0.25 ? '#fde68a' : '#f9a8d4'
+        ctx.fillRect(x + px * Math.cos(-0.6) - py * Math.sin(-0.6), y + px * Math.sin(-0.6) + py * Math.cos(-0.6), 1.1, 1.1)
+      }
+      g = ctx.createRadialGradient(x, y, 0, x, y, RR * 0.6)
+      g.addColorStop(0, `rgba(253,230,138,${0.35 * vis})`); g.addColorStop(1, 'rgba(244,114,182,0)')
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, RR * 0.6, 0, 7); ctx.fill()
     }
 
     // hidden stars: faint, each flaring on its own rhythm. Click/tap one (N opens the nova).

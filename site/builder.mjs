@@ -65,7 +65,7 @@ function cleanPulse(p) {
     shield: num(p.shield), shield_pct: num(p.shield_pct), memory_tb: num(p.memory_tb), snapshots: num(p.snapshots),
     backup_ok: bool(p.backup_ok),
     mind: p.mind ? { awake: bool(p.mind.awake), minds: num(p.mind.minds) } : null,
-    stars: Array.isArray(p.stars) ? p.stars.slice(0, 8).map((x) => ({ kind: x.kind === 'storage' ? 'storage' : 'compute', name: ['Orion', 'Vega'].includes(x.name) ? x.name : null, on: !!x.on, load: num(x.load) ?? 0 })) : [],
+    stars: Array.isArray(p.stars) ? p.stars.slice(0, 8).map((x) => ({ kind: x.kind === 'storage' ? 'storage' : 'compute', name: ['Orion', 'Vega', 'Atlas'].includes(x.name) ? x.name : null, on: !!x.on, load: num(x.load) ?? 0 })) : [],
   }
 }
 async function fetchPulse() {
