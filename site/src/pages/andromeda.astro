@@ -25,7 +25,6 @@ const lines = [
     <div class="g-text">
       <p class="g-kick rise" style="--d:.4s"><span class="beat"></span>Live status · Gothenburg</p>
       <h1 class="rise" style="--d:.6s">Andromeda</h1>
-      <p class="g-sub rise" style="--d:.8s">My homelab: the servers behind MXARC, drawn as a galaxy.</p>
       <ul class="g-stats">
         {lines.map((l, i) => <li class="rise" style={`--d:${1.1 + i * 0.15}s`}><i>{l.g}</i>{l.t}</li>)}
       </ul>
@@ -75,6 +74,11 @@ const lines = [
     R = Math.min(W * (mobile ? 0.62 : 0.44), H * (mobile ? 0.42 : 0.7))
     cx = mobile ? W * 0.5 : W * 0.62; cy = mobile ? H * 0.36 : H * 0.48
     NEXUS.x = mobile ? W * 0.14 : W * 0.2; NEXUS.y = mobile ? H * 0.07 : H * 0.17
+    MILKY.x = mobile ? W * 1.0 : W * 0.97; MILKY.y = mobile ? H * 0.03 : H * 0.97; MILKY.R = mobile ? 90 : 170
+    MILKY.dots = Array.from({ length: mobile ? 260 : 480 }, () => {
+      const r = Math.pow(rnd(), 0.75), arm = Math.floor(rnd() * 4) * (Math.PI / 2)
+      return [r, arm + Math.log(r + 0.05) * 2.2 + gauss() * 0.35, 0.25 + rnd() * 0.5, rnd() < 0.3 ? '#fde68a' : rnd() < 0.5 ? '#bae6fd' : '#e9d5ff'] as [number, number, number, string]
+    })
     NEXUS.dots = Array.from({ length: 110 }, () => {
       const r = Math.pow(rnd(), 0.7), arm = rnd() < 0.5 ? 0 : Math.PI
       return [r, arm + Math.log(r + 0.05) * 2.4 + gauss() * 0.3, 0.4 + rnd() * 0.6] as [number, number, number]
@@ -114,13 +118,15 @@ const lines = [
     Vega: ['A server', 'Vega', ''],
     Atlas: ['A server', 'Atlas', ''],
     compute: ['A server', 'A server', ''],
-    core: ['The core', 'The mind', 'Local AI models. Thinks without leaving the house.'],
     nexus: ['Another network', 'Nexus', ''],
+    milky: ['Another network', 'Milky Way', ''],
   }
   type Hidden = { id: string; r: number; a: number; col: string; every: number; x?: number; y?: number }
   const HIDDEN: Hidden[] = [{ id: 'nova', r: 0.74, a: 2.3, col: '253,224,71', every: 9 }]
   // Nexus sits outside the galaxy: a small, far-away neighbour (fixed on screen, set in build()).
   const NEXUS: { x: number; y: number; dots: [number, number, number][] } = { x: 0, y: 0, dots: [] }
+  // Milky Way: a big, faint neighbour half off-screen, in its own network.
+  const MILKY: { x: number; y: number; R: number; dots: [number, number, number, string][] } = { x: 0, y: 0, R: 0, dots: [] }
   const card = document.getElementById('nova')!
   const show = (id: string | null) => {
     if (!id) { card.hidden = true; return }
@@ -137,11 +143,10 @@ const lines = [
     const d = (x?: number, y?: number) => (x == null ? 1e9 : Math.hypot(px - x, py - y!))
     for (const h of HIDDEN) if (d(h.x, h.y) < 24) return h.id
     if (d(NEXUS.x, NEXUS.y) < 28) return 'nexus'
+    if (d(MILKY.x, MILKY.y) < MILKY.R * 0.55) return 'milky'
     for (const s of stars as any[]) {
       if (d(s.x, s.y) < 26) return s.name && INFO[s.name] ? s.name : 'compute'
     }
-    const [gx, gy] = proj(0, 0)
-    if (d(gx, gy) < 34) return 'core'
     return null
   }
   let hoverId: string | null = null
@@ -233,6 +238,21 @@ const lines = [
       ctx.beginPath(); ctx.ellipse(x, y, 3 + s.t * 22, (3 + s.t * 22) * TILT, ROT, 0, 7); ctx.stroke()
     }
 
+    // Milky Way: slow four-armed spiral, peeking in from the corner
+    {
+      const { x, y, R: MR } = MILKY
+      const vis = (hoverId === 'milky' ? 0.9 : 0.4) + Math.sin(t * 0.3) * 0.08
+      g = ctx.createRadialGradient(x, y, 0, x, y, MR * 0.5)
+      g.addColorStop(0, `rgba(253,230,138,${0.3 * vis})`); g.addColorStop(1, 'rgba(186,230,253,0)')
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, MR * 0.5, 0, 7); ctx.fill()
+      for (const [r, a0, al, c] of MILKY.dots) {
+        const a = a0 + t * 0.04 / Math.sqrt(r + 0.1)
+        const px = Math.cos(a) * r * MR, py = Math.sin(a) * r * MR * 0.55
+        ctx.globalAlpha = al * vis; ctx.fillStyle = c
+        ctx.fillRect(x + px * Math.cos(0.5) - py * Math.sin(0.5), y + px * Math.sin(0.5) + py * Math.cos(0.5), 1.2, 1.2)
+      }
+    }
+
     // Nexus: a tiny separate galaxy far away (its own network). It spins, and drifts in and out of view.
     {
       const { x, y } = NEXUS
@@ -285,7 +305,7 @@ const lines = [
   .g-kick { display: flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #9aa3b2; margin: 0 0 10px; }
   .beat { width: 7px; height: 7px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 10px #5eead4; animation: beat 1.1s ease-in-out infinite; }
   @keyframes beat { 0%, 40%, 100% { transform: scale(1); opacity: .7 } 20% { transform: scale(1.6); opacity: 1 } }
-  h1 { font-size: clamp(44px, 8vw, 92px); line-height: .95; letter-spacing: -.045em; margin: 0 0 10px; font-weight: 800;
+  h1 { font-size: clamp(44px, 8vw, 92px); line-height: .95; letter-spacing: -.045em; margin: 0 0 22px; font-weight: 800;
     background: linear-gradient(100deg, #e0e7ff, #a5b4fc 50%, #5eead4); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .g-sub { color: #b4bbc8; margin: 0 0 22px; font-size: 16px; }
   .g-stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14.5px; color: #cfd5df; font-variant-numeric: tabular-nums; }
