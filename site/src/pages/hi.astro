@@ -1,0 +1,20 @@
+---
+// Landing page for the NFC business cards: mxarc.com/hi
+import Base from '../layouts/Base.astro'
+import { profile } from '../lib/data'
+const first = (profile.name || '').split(' ')[0]
+const li = profile.links.find((l: any) => /linkedin/i.test(l.label + l.url))
+---
+<Base bare title="Hi" description={`${profile.name}: ${profile.headline}`}>
+  <section class="hi">
+    <div class="wave" aria-hidden="true">👋</div>
+    <h1>Nice to meet you. I’m {first}.</h1>
+    <p class="lead">{profile.headline}</p>
+    <div class="btns">
+      <a class="btn primary" href="/contact.vcf">Save my contact</a>
+      {profile.email && <a class="btn" href={`mailto:${profile.email}`}>Email me</a>}
+      {li && <a class="btn" href={li.url}>LinkedIn</a>}
+      <a class="btn" href="/">See what I’m up to →</a>
+    </div>
+  </section>
+</Base>

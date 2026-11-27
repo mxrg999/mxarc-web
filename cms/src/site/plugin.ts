@@ -23,6 +23,29 @@ const endpoints: Endpoint[] = [
   },
 ]
 
+// Internal: load profile/experience from a JSON file (used to seed content written with Claude).
+// Only with the build token (lives in /opt/web/.env, not exposed outside the CT).
+endpoints.push({
+  path: '/site/seed',
+  method: 'post',
+  handler: async (req) => {
+    if (!process.env.BUILD_TOKEN || req.headers.get('authorization') !== `Bearer ${process.env.BUILD_TOKEN}`)
+      return Response.json({ error: 'unauthorized' }, { status: 401 })
+    const body: any = await req.json?.()
+    const out: Record<string, unknown> = {}
+    if (body?.profile) {
+      await req.payload.updateGlobal({ slug: 'profile', data: body.profile })
+      out.profile = 'updated'
+    }
+    if (Array.isArray(body?.experience)) {
+      await req.payload.delete({ collection: 'experience', where: { id: { exists: true } } })
+      for (const e of body.experience) await req.payload.create({ collection: 'experience', data: e })
+      out.experience = body.experience.length
+    }
+    return Response.json({ ok: true, ...out })
+  },
+})
+
 export const sitePlugin = (config: Config): Config => {
   const hook = ({ req }: any) => scheduleBuild(req.payload)
   for (const c of config.collections || []) {

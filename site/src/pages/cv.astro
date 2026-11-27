@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro'
+import Arcs from '../components/Arcs.astro'
+import { profile, experience, fmtMonth } from '../lib/data'
+
+const groups = [
+  { k: 'work', t: 'Work' },
+  { k: 'education', t: 'Education' },
+  { k: 'other', t: 'Earlier chapters' },
+]
+---
+<Base title="CV" description={`${profile.name}: ${profile.headline}`}>
+  <section>
+    <p class="label">CV</p>
+    <h1>{profile.name}</h1>
+    <p class="headline">{profile.headline}</p>
+    <div class="links">
+      {profile.email && <a href={`mailto:${profile.email}`}>{profile.email}</a>}
+      {profile.links.map((l: any) => <a href={l.url}>{l.label}</a>)}
+      {profile.location && <span>{profile.location}</span>}
+      <a class="noprint" href="javascript:print()">Print / save as PDF</a>
+    </div>
+  </section>
+  <section class="noprint"><Arcs /></section>
+  {groups.map((g) => {
+    const list = experience.map((e, i) => ({ ...e, id: `arc-${i}` })).filter((e) => e.kind === g.k)
+    return list.length > 0 && (
+      <section aria-label={g.t}>
+        <p class="label">{g.t}</p>
+        <div class="timeline">
+          {list.map((e) => (
+            <div class="item" id={e.id}>
+              <div class="when">{fmtMonth(e.start)} – {fmtMonth(e.end)}</div>
+              <div>
+                <h3>{e.role}</h3>
+                <div class="muted">{e.url ? <a href={e.url}>{e.organization}</a> : e.organization}{e.location && ` · ${e.location}`}</div>
+                {e.description && <p>{e.description}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  })}
+  {profile.skills.length > 0 && (
+    <section aria-label="Skills">
+      <p class="label">Skills</p>
+      <dl class="skills">{profile.skills.map((s: any) => (<><dt>{s.group}</dt><dd>{s.items.join(' · ')}</dd></>))}</dl>
+    </section>
+  )}
+</Base>

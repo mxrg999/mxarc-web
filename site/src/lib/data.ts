@@ -8,7 +8,7 @@ export const data = JSON.parse(fs.readFileSync(file, 'utf8'))
 export const profile = data.profile
 export const posts = data.posts as any[]
 export const projects = data.projects as any[]
-export const experience = data.experience as any[]
+export const experience = (data.experience as any[]).slice().sort((a, b) => +new Date(b.start) - +new Date(a.start))
 
 export function img(m: any, size?: 'thumb' | 'card' | 'hero') {
   if (!m) return null

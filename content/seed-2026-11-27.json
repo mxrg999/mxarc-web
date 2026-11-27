@@ -1,0 +1,46 @@
+{
+  "profile": {
+    "name": "Max Rydberg",
+    "headline": "Software engineer and founder of MXARC.",
+    "intro": "MXARC is my company. MX is me, Max, and ARC is how I see life: storylines that connect, start new things and sometimes end. At the core I'm a software engineer: I build apps, consult, and study Complex Adaptive Systems at Chalmers.",
+    "location": "Gothenburg, Sweden",
+    "email": "hello@mxarc.com",
+    "availability": "",
+    "links": [
+      { "label": "LinkedIn", "url": "https://www.linkedin.com/in/max-rydberg-b6566116a/" },
+      { "label": "GitHub", "url": "https://github.com/mxrg999" }
+    ],
+    "services": [
+      { "title": "Build", "text": "Apps and software, from idea to production." },
+      { "title": "Consult", "text": "Architecture and technical decisions." },
+      { "title": "Systems", "text": "Infrastructure, automation and AI." }
+    ],
+    "skills": [
+      { "group": "Languages", "items": ["C#", "Python", "Java"] },
+      { "group": "AI & data", "items": ["LLMs", "OCR", "CUDA"] },
+      { "group": "Infrastructure", "items": ["Docker", "Automation"] },
+      { "group": "Also", "items": ["Project planning", "HMI", "LaTeX"] }
+    ],
+    "siteTitle": "MXARC",
+    "siteDescription": "Max Rydberg: software engineer and founder of MXARC, based in Gothenburg, Sweden.",
+    "accent": "#4f46e5"
+  },
+  "experience": [
+    { "role": "Software Developer", "organization": "Teracloud", "kind": "work", "start": "2024-03-01T00:00:00.000Z", "end": null,
+      "location": "Gothenburg & Malmö",
+      "description": "Started as a student developer (OCR) and grew into a full-time role: LLMs and Docker, CUDA and project planning, and now C# and automation." },
+    { "role": "Student Junior Developer", "organization": "Energy Machines", "kind": "work", "start": "2023-06-01T00:00:00.000Z", "end": "2024-03-01T00:00:00.000Z",
+      "location": "Malmö",
+      "description": "Summer intern (Java, LaTeX), then part-time junior developer working with Python and HMI." },
+    { "role": "MSc Complex Adaptive Systems", "organization": "Chalmers University of Technology", "kind": "education", "start": "2026-08-01T00:00:00.000Z", "end": null,
+      "location": "Gothenburg", "description": "" },
+    { "role": "BSc Computer Science", "organization": "University of Gothenburg", "kind": "education", "start": "2023-08-01T00:00:00.000Z", "end": "2026-06-01T00:00:00.000Z",
+      "location": "Gothenburg", "description": "" },
+    { "role": "Personal Trainer", "organization": "Freelance", "kind": "other", "start": "2021-01-01T00:00:00.000Z", "end": "2023-05-01T00:00:00.000Z",
+      "location": "Gothenburg", "description": "" },
+    { "role": "Store Sales", "organization": "Telia", "kind": "other", "start": "2021-09-01T00:00:00.000Z", "end": "2023-03-01T00:00:00.000Z",
+      "location": "Gothenburg", "description": "" },
+    { "role": "Telemarketing", "organization": "Key Solutions AB", "kind": "other", "start": "2021-03-01T00:00:00.000Z", "end": "2021-08-01T00:00:00.000Z",
+      "location": "Gothenburg", "description": "" }
+  ]
+}

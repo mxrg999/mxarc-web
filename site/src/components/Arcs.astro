@@ -1,0 +1,54 @@
+---
+// Signature visual: life as arcs. Each experience entry = one arc (start → end or now).
+import { experience } from '../lib/data'
+import { arcsSvg } from '../lib/arcs'
+
+const items = experience.map((e, i) => ({
+  id: `arc-${i}`, label: e.role, org: e.organization, kind: e.kind,
+  start: new Date(e.start), end: e.end ? new Date(e.end) : null,
+}))
+const g = arcsSvg(items)
+const fmt = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'now')
+---
+{g && (
+  <figure class="arcs">
+    <svg viewBox={`0 0 ${g.W} ${g.BASE + 34}`} role="img" aria-label="Timeline of work, studies and other chapters, drawn as arcs">
+      {g.arcs.map((a) => (
+        <a href={`/cv/#${a.id}`} class={`arc k-${a.kind}${a.ongoing ? ' on' : ''}`}>
+          <title>{`${a.label} · ${a.org} · ${fmt(a.start)} – ${fmt(a.end)}`}</title>
+          <path d={a.d} />
+          <circle cx={a.x1} cy={g.BASE} r="3.2" />
+          {a.ongoing ? <circle class="now" cx={a.x2} cy={g.BASE} r="5" /> : <circle cx={a.x2} cy={g.BASE} r="2.4" />}
+        </a>
+      ))}
+      <line class="axis" x1="16" x2={g.W - 16} y1={g.BASE} y2={g.BASE} />
+      {g.years.map((y) => (<text class="yr" x={y.x} y={g.BASE + 24}>{y.y}</text>))}
+      <text class="yr nowl" x={g.nowX} y={g.BASE + 24}>now</text>
+    </svg>
+    <figcaption>
+      <span><i class="k-work"></i>work</span><span><i class="k-education"></i>studies</span><span><i class="k-other"></i>other chapters</span>
+      <span class="faint">Each arc is a chapter. Hover or tap one.</span>
+    </figcaption>
+  </figure>
+)}
+<style>
+  .arcs { margin: 0; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .arc path { fill: none; stroke-width: 2.2; opacity: .55; transition: opacity .2s, stroke-width .2s; }
+  .arc circle { stroke: none; }
+  .arc:hover path, .arc:focus path { opacity: 1; stroke-width: 3.4; }
+  .k-work path, .k-work circle { stroke: var(--accent); fill: var(--accent); }
+  .k-education path, .k-education circle { stroke: #0ea5a3; fill: #0ea5a3; }
+  .k-other path, .k-other circle { stroke: var(--faint); fill: var(--faint); }
+  .arc path { fill: none !important; }
+  .on path { opacity: .9; }
+  .now { animation: pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { 50% { transform: scale(1.5); opacity: .5; } }
+  @media (prefers-reduced-motion: reduce) { .now { animation: none; } }
+  .axis { stroke: var(--line); stroke-width: 1.5; }
+  .yr { fill: var(--faint); font-size: 13px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+  .nowl { fill: var(--accent); font-weight: 600; }
+  figcaption { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+  figcaption i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  i.k-work { background: var(--accent); } i.k-education { background: #0ea5a3; } i.k-other { background: var(--faint); }
+</style>

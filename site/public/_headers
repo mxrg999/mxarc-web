@@ -5,3 +5,6 @@
   X-Frame-Options: DENY
 /media/*
   Cache-Control: public, max-age=31536000, immutable
+/contact.vcf
+  Content-Type: text/vcard; charset=utf-8
+  Content-Disposition: attachment; filename="max-rydberg.vcf"
