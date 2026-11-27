@@ -26,11 +26,11 @@ Nothing on CT 670 is reachable from the internet; the builder only uploads finis
 - After changing collections: `cd cms && npx payload migrate:create <name>` (commit the migration; production runs it on start), and `npx payload generate:types` / `generate:importmap`.
 - Deploy: `./deploy.sh` (copies tracked files to CT 670 and runs `docker-compose up -d --build`).
 
-## Go live (one time)
-1. **Cloudflare → Workers & Pages → Create → Pages → Direct upload**, project name `mxarc` (upload anything once, e.g. an empty index.html).
-2. **Custom domains** on that project: add `mxarc.com` (and `www.mxarc.com`). Cloudflare creates the DNS records (the zone is already on Cloudflare).
-3. **API token**: My Profile → API Tokens → Create → *Custom*: permission **Account · Cloudflare Pages · Edit**, only this account. Copy the **account ID** from the dashboard sidebar.
-4. On CT 670: put `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_PAGES_PROJECT=mxarc` in `/opt/web/.env` (chmod 600), then `cd /opt/web && docker-compose up -d builder`.
-5. Press **Rebuild site now**; the status card shows "deploy: cloudflare" and the live link.
+## Go live
+Done 2026-11-27: Cloudflare API token `mxarc-pages` (DNS Edit on mxarc.com + Cloudflare Pages Edit, expires 2027-11-27) saved in `/opt/web/.env` by `~/setup-mxarc-cloudflare.sh` (account ID read from the zone); Pages project **`mxarc`** created (`mxarc.pages.dev`, no deployment yet).
+
+Remaining, when the content is approved:
+1. Set `CF_DEPLOY=1` in `/opt/web/.env`, `docker-compose up -d builder` → every build also deploys.
+2. Attach the custom domains `mxarc.com` + `www.mxarc.com` to the project (Pages API `POST /accounts/{id}/pages/projects/mxarc/domains`; the token can also create the DNS records).
 
 Secrets (`/opt/web/.env`): Postgres password, Payload secret, build token (generated on the CT), Cloudflare token (Max). Never in git.
