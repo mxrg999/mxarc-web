@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro'
+import { posts, img, fmtDate } from '../../lib/data'
+
+export function getStaticPaths() {
+  return posts.map((p) => ({ params: { slug: p.slug }, props: { p } }))
+}
+const { p } = Astro.props
+const cover = img(p.cover, 'hero')
+---
+<Base title={p.title} description={p.excerpt} image={cover?.src} type="article">
+  <article class="article">
+    <header>
+      <p class="label">{fmtDate(p.publishedAt)}{p.tags.length > 0 && ` · ${p.tags.join(', ')}`}</p>
+      <h1>{p.title}</h1>
+      {p.excerpt && <p class="lead">{p.excerpt}</p>}
+    </header>
+    {cover && <img src={cover.src} width={cover.width} height={cover.height} alt={cover.alt} />}
+    <div class="prose" set:html={p.html} />
+    <a class="back" href="/blog/">← All posts</a>
+  </article>
+</Base>

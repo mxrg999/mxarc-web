@@ -1,0 +1,114 @@
+---
+import Base from '../layouts/Base.astro'
+import { profile, projects, experience, posts, img, fmtDate, fmtMonth } from '../lib/data'
+
+const photo = img(profile.photo, 'thumb')
+const featured = projects.filter((p) => p.featured)
+const latest = posts.slice(0, 3)
+const kinds = { work: 'Work', education: 'Education', other: 'Other' }
+---
+<Base>
+  <section class="hero" aria-label="Intro">
+    <div>
+      {profile.availability && <span class="badge">{profile.availability}</span>}
+      <h1>{profile.name}<span class="muted">, {profile.headline}</span></h1>
+      {profile.intro && <p class="lead">{profile.intro}</p>}
+      <div class="links">
+        {profile.email && <a href={`mailto:${profile.email}`}>{profile.email}</a>}
+        {profile.links.map((l: any) => <a href={l.url} rel="me noopener">{l.label}</a>)}
+        {profile.location && <span>{profile.location}</span>}
+      </div>
+    </div>
+    {photo && <img src={photo.src} width={photo.width} height={photo.height} alt={photo.alt || profile.name} />}
+  </section>
+
+  {profile.services.length > 0 && (
+    <section aria-labelledby="do">
+      <p class="label" id="do">What I do</p>
+      <div class="grid">
+        {profile.services.map((s: any) => (
+          <div class="tile"><h3>{s.title}</h3>{s.text && <p>{s.text}</p>}</div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {featured.length > 0 && (
+    <section id="work" aria-labelledby="work-l">
+      <p class="label" id="work-l">Selected work</p>
+      <div class="work">
+        {featured.map((p) => {
+          const c = img(p.cover, 'card')
+          const page = p.html ? `/work/${p.slug}/` : null
+          return (
+            <article class="project">
+              {c && (page ? <a href={page}><img src={c.src} width={c.width} height={c.height} alt={c.alt} loading="lazy" /></a>
+                          : <img src={c.src} width={c.width} height={c.height} alt={c.alt} loading="lazy" />)}
+              <div>
+                <h2>{page ? <a href={page}>{p.title}</a> : p.title}</h2>
+                {(p.role || p.period) && <div class="meta">{[p.role, p.period].filter(Boolean).join(' · ')}</div>}
+                <p>{p.summary}</p>
+                {p.tags.length > 0 && <div class="tags">{p.tags.map((t: string) => <span class="tag">{t}</span>)}</div>}
+                {p.links.length > 0 && <div class="links">{p.links.map((l: any) => <a href={l.url}>{l.label} ↗</a>)}</div>}
+              </div>
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )}
+
+  {experience.length > 0 && (
+    <section id="experience" aria-labelledby="exp-l">
+      <p class="label" id="exp-l">Experience</p>
+      <div class="timeline">
+        {experience.map((e) => (
+          <div class="item">
+            <div class="when">{fmtMonth(e.start)} – {fmtMonth(e.end)}</div>
+            <div>
+              <h3>{e.role}</h3>
+              <div class="muted">{e.url ? <a href={e.url}>{e.organization}</a> : e.organization}{e.location && ` · ${e.location}`}{e.kind !== 'work' && <span class="faint"> · {kinds[e.kind as keyof typeof kinds]}</span>}</div>
+              {e.description && <p>{e.description}</p>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {profile.skills.length > 0 && (
+    <section aria-labelledby="skills-l">
+      <p class="label" id="skills-l">Skills</p>
+      <dl class="skills">
+        {profile.skills.map((s: any) => (<><dt>{s.group}</dt><dd>{s.items.join(' · ')}</dd></>))}
+      </dl>
+    </section>
+  )}
+
+  {profile.aboutHtml && (
+    <section aria-labelledby="about-l">
+      <p class="label" id="about-l">About</p>
+      <div class="prose" set:html={profile.aboutHtml} />
+    </section>
+  )}
+
+  {latest.length > 0 && (
+    <section aria-labelledby="blog-l">
+      <p class="label" id="blog-l">Writing</p>
+      <ul class="posts">
+        {latest.map((p) => (
+          <li><a href={`/blog/${p.slug}/`}><span class="t">{p.title}</span> <span class="faint">· {fmtDate(p.publishedAt)}</span></a>{p.excerpt && <p>{p.excerpt}</p>}</li>
+        ))}
+      </ul>
+      {posts.length > 3 && <a class="back" href="/blog/">All posts →</a>}
+    </section>
+  )}
+
+  {(profile.email || profile.links.length > 0) && (
+    <section id="contact" class="contact" aria-labelledby="contact-l">
+      <p class="label" id="contact-l">Contact</p>
+      {profile.email && <a class="mail" href={`mailto:${profile.email}`}>{profile.email}</a>}
+      <div class="links">{profile.links.map((l: any) => <a href={l.url} rel="me noopener">{l.label}</a>)}</div>
+    </section>
+  )}
+</Base>

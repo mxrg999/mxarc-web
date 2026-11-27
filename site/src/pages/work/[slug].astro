@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro'
+import { projects, img } from '../../lib/data'
+
+export function getStaticPaths() {
+  return projects.filter((p) => p.html).map((p) => ({ params: { slug: p.slug }, props: { p } }))
+}
+const { p } = Astro.props
+const cover = img(p.cover, 'hero')
+---
+<Base title={p.title} description={p.summary} image={cover?.src} type="article">
+  <article class="article">
+    <header>
+      <p class="label">{[p.role, p.period].filter(Boolean).join(' · ') || 'Project'}</p>
+      <h1>{p.title}</h1>
+      <p class="lead">{p.summary}</p>
+      {p.tags.length > 0 && <div class="tags">{p.tags.map((t: string) => <span class="tag">{t}</span>)}</div>}
+      {p.links.length > 0 && <div class="links">{p.links.map((l: any) => <a href={l.url}>{l.label} ↗</a>)}</div>}
+    </header>
+    {cover && <img src={cover.src} width={cover.width} height={cover.height} alt={cover.alt} />}
+    <div class="prose" set:html={p.html} />
+    <a class="back" href="/#work">← All work</a>
+  </article>
+</Base>

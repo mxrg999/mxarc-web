@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mxarc.com/sitemap-index.xml

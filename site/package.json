@@ -1,0 +1,17 @@
+{
+  "name": "mxarc-site",
+  "private": true,
+  "type": "module",
+  "description": "mxarc.com: static site built from the Payload CMS export, deployed to Cloudflare Pages",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "builder": "node builder.mjs"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.0",
+    "@astrojs/sitemap": "^3.2.0",
+    "astro": "^5.0.0"
+  }
+}

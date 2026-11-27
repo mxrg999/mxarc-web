@@ -1,0 +1,46 @@
+# mxarc.com on vega CT 670 "web" (10.50.0.70, SERVERS VLAN, never public).
+#   db       Postgres for Payload
+#   cms      Payload admin + API      :3000  (gateway: https://cms.lab.mxarc.net)
+#   builder  Astro build + preview    :8081  (gateway: https://mxarc.lab.mxarc.net), API :8080 internal only
+# Secrets live in /opt/web/.env on the CT (see .env.example). Data in /opt/web/data (backed up by PBS with the CT).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: payload
+      POSTGRES_DB: payload
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes: ["./data/postgres:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "payload"], interval: 10s, retries: 10 }
+  cms:
+    build: ./cms
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://payload:${POSTGRES_PASSWORD}@db:5432/payload
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set in .env}
+      SERVER_URL: https://cms.lab.mxarc.net
+      MEDIA_DIR: /data/media
+      EXPORT_DIR: /data/export
+      BUILDER_URL: http://builder:8080
+      BUILD_TOKEN: ${BUILD_TOKEN:?set in .env}
+    ports: ["3000:3000"]
+    volumes: ["./data/media:/data/media", "./data/export:/data/export"]
+  builder:
+    build: ./site
+    restart: unless-stopped
+    environment:
+      BUILD_TOKEN: ${BUILD_TOKEN}
+      EXPORT_DIR: /data/export
+      MEDIA_DIR: /data/media
+      PREVIEW_DIR: /preview
+      PREVIEW_URL: https://mxarc.lab.mxarc.net
+      LIVE_URL: https://mxarc.com
+      SITE_URL: https://mxarc.com
+      # Go-live (empty = preview only): Cloudflare API token with "Cloudflare Pages: Edit", account id, project name
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CF_PAGES_PROJECT: ${CF_PAGES_PROJECT:-}
+    ports: ["8081:8081"]
+    volumes: ["./data/media:/data/media:ro", "./data/export:/data/export:ro", "./data/preview:/preview"]

@@ -1,0 +1,20 @@
+{
+  "exportedAt": "sample",
+  "profile": {
+    "name": "Max",
+    "headline": "[Your one-line headline — edit in the CMS]",
+    "intro": "[Two or three sentences about what you do and for whom. This is sample text shown until the CMS has real content.]",
+    "photo": null, "location": "Gothenburg, Sweden", "email": "", "availability": "",
+    "links": [{ "label": "GitHub", "url": "https://github.com/mxrg999" }],
+    "services": [
+      { "title": "[Service one]", "text": "[What you offer, in a sentence.]" },
+      { "title": "[Service two]", "text": "[What you offer, in a sentence.]" },
+      { "title": "[Service three]", "text": "[What you offer, in a sentence.]" }
+    ],
+    "aboutHtml": "", "skills": [{ "group": "[Group]", "items": ["[skill]", "[skill]"] }],
+    "siteTitle": "MXARC", "siteDescription": "[Site description for search engines]", "accent": "#4f46e5"
+  },
+  "posts": [],
+  "projects": [],
+  "experience": []
+}
