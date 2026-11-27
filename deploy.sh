@@ -12,7 +12,7 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 tar czf "$TMP/web.tgz" $FILES
 scp -q -i "$KEY" "$TMP/web.tgz" "$VEGA:/tmp/web-deploy.tgz"
 ssh -i "$KEY" "$VEGA" "pct push $CT /tmp/web-deploy.tgz /tmp/web-deploy.tgz && rm /tmp/web-deploy.tgz && pct exec $CT -- sh -c '
-  mkdir -p $DEST && cd $DEST && tar xzf /tmp/web-deploy.tgz && rm /tmp/web-deploy.tgz &&
+  mkdir -p $DEST && cd $DEST && rm -rf site cms content && tar xzf /tmp/web-deploy.tgz && rm /tmp/web-deploy.tgz &&
   mkdir -p data/media data/export data/preview && chown -R 1001:1001 data/media data/export &&
   docker-compose config -q && docker-compose up -d --build 2>&1 | grep -vE \"^ *(=>|#)\" | tail -15'"
 echo "deployed $(git rev-parse --short HEAD 2>/dev/null || echo '(no commit)') to CT $CT"
