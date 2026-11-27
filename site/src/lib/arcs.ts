@@ -4,6 +4,10 @@ export type Arc = { id: string; label: string; org: string; kind: string; start:
 
 const W = 1000, BASE = 230, TOP = 18, PAD = 24
 
+// Half a sine period as an SVG path (polyline, 40 segments).
+const sine = (x1: number, x2: number, h: number) =>
+  Array.from({ length: 41 }, (_, i) => `${i ? 'L' : 'M'}${(x1 + (x2 - x1) * i / 40).toFixed(1)} ${(BASE - h * Math.sin(Math.PI * i / 40)).toFixed(1)}`).join(' ')
+
 export function arcsSvg(items: Arc[]) {
   if (!items.length) return null
   const now = new Date()
@@ -18,7 +22,7 @@ export function arcsSvg(items: Arc[]) {
       const dur = (a.end || now).getTime() - a.start.getTime()
       const h = 40 + (BASE - TOP - 40) * Math.sqrt(dur / longest)   // longer chapters reach higher
       const mid = (x1 + x2) / 2
-      return { ...a, x1, x2, h, d: `M${x1.toFixed(1)} ${BASE} C${x1.toFixed(1)} ${(BASE - h).toFixed(1)} ${x2.toFixed(1)} ${(BASE - h).toFixed(1)} ${x2.toFixed(1)} ${BASE}`, mid, ongoing: !a.end }
+      return { ...a, x1, x2, h, d: sine(x1, x2, h), mid, ongoing: !a.end }
     })
     .sort((a, b) => b.h - a.h)                                       // big arcs behind small ones
   const years: { x: number; y: number }[] = []

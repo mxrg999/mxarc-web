@@ -70,13 +70,9 @@ const arcs = experience.map((e) => ({
       layers.sort((a, b) => a.z - b.z)
     }
 
-    // Cubic arc from foot to foot, same shape as the CV arcs.
-    const pt = (l: L, t: number, ox: number, oy: number) => {
-      const x0 = l.x1 + ox, x3 = l.x2 + ox, y0 = base + oy, yc = base - l.h * 1.33 + oy
-      const u = 1 - t
-      return [u * u * u * x0 + 3 * u * u * t * x0 + 3 * u * t * t * x3 + t * t * t * x3,
-              u * u * u * y0 + 3 * u * u * t * yc + 3 * u * t * t * yc + t * t * t * y0]
-    }
+    // Half a sine period from foot to foot: soft shoulders, round peak.
+    const pt = (l: L, t: number, ox: number, oy: number) =>
+      [l.x1 + ox + (l.x2 - l.x1) * t, base + oy - l.h * Math.sin(Math.PI * t)]
 
     let mx = 0, my = 0, tx = 0, ty = 0, t0 = performance.now(), raf = 0, visible = true
     function frame(now: number) {
