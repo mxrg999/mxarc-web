@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro'
+import { profile, projects, img } from '../lib/data'
+
+// Featured first, then the rest, in CMS order.
+const list = [...projects.filter((p) => p.featured), ...projects.filter((p) => !p.featured)]
+---
+<Base title="Projects" description={`Projects by ${profile.name}`}>
+  <section class="page-head">
+    <p class="label">Projects</p>
+    <h1>Things I’m building.</h1>
+    <p class="lead">Apps, systems and experiments. Each one is its own arc.</p>
+  </section>
+
+  {list.length > 0 ? (
+    <section class="cards">
+      {list.map((p, i) => {
+        const c = img(p.cover, 'card')
+        const page = p.html ? `/work/${p.slug}/` : (p.links[0]?.url || null)
+        const Tag = page ? 'a' : 'div'
+        return (
+          <Tag class="card rv" href={page || undefined} style={`--i:${i}`}>
+            <div class="cover">
+              {c ? <img src={c.src} width={c.width} height={c.height} alt={c.alt} loading="lazy" />
+                 : <svg viewBox="0 0 400 220" aria-hidden="true"><path d={`M${40 + (i * 37) % 80} 200 C${60 + (i * 37) % 80} 20 ${300 - (i * 23) % 60} 20 ${340 - (i * 23) % 60} 200`} /><path class="e" d={`M${20 + (i * 37) % 80} 200 C${40 + (i * 37) % 80} -10 ${320 - (i * 23) % 60} -10 ${360 - (i * 23) % 60} 200`} /></svg>}
+            </div>
+            <div class="body">
+              {(p.role || p.period) && <div class="meta">{[p.role, p.period].filter(Boolean).join(' · ')}</div>}
+              <h2>{p.title}</h2>
+              <p>{p.summary}</p>
+              {p.tags.length > 0 && <div class="tags">{p.tags.map((t: string) => <span class="tag">{t}</span>)}</div>}
+            </div>
+          </Tag>
+        )
+      })}
+    </section>
+  ) : (
+    <section class="empty rv">
+      <svg viewBox="0 0 400 200" aria-hidden="true">
+        <path class="draw" d="M40 190 C40 30 360 30 360 190" />
+        <path class="draw d2" d="M110 190 C110 80 290 80 290 190" />
+        <circle cx="40" cy="190" r="4" /><circle class="now" cx="360" cy="190" r="5" />
+      </svg>
+      <h2>New arcs are being drawn.</h2>
+      <p class="muted">The first projects land here soon. Curious already? <a href={`mailto:${profile.email}`}>Ask me</a>.</p>
+    </section>
+  )}
+</Base>

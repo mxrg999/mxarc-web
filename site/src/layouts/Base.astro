@@ -2,8 +2,8 @@
 import { profile } from '../lib/data'
 import '../styles/site.css'
 
-interface Props { title?: string; description?: string; image?: string | null; type?: string; bare?: boolean }
-const { title, description, image, type = 'website', bare = false } = Astro.props
+interface Props { title?: string; description?: string; image?: string | null; type?: string; bare?: boolean; landing?: boolean }
+const { title, description, image, type = 'website', bare = false, landing = false } = Astro.props
 const pageTitle = title ? `${title} · ${profile.siteTitle}` : `${profile.name} · ${profile.siteTitle}`
 const desc = description || profile.siteDescription || profile.intro
 const canonical = new URL(Astro.url.pathname, Astro.site)
@@ -29,26 +29,30 @@ const ogImage = image ? new URL(image, Astro.site).href : null
   <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
   <style set:html={`:root{--accent:${profile.accent || '#4f46e5'}}`}></style>
   <script is:inline>
+    document.documentElement.classList.add('js')
     try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}
   </script>
 </head>
-<body class={bare ? 'bare' : undefined}>
+<body class={[bare && 'bare', landing && 'landing'].filter(Boolean).join(' ') || undefined}>
   <header class="top">
     <a class="brand" href="/">{profile.siteTitle}</a>
     <nav>
-      <a href="/#arcs">Arcs</a>
-      <a href="/#work-with-me">Work with me</a>
-      <a href="/cv/">CV</a>
-      <a href="/blog/">Blog</a>
+      <a href="/about/" aria-current={Astro.url.pathname.startsWith('/about') || Astro.url.pathname.startsWith('/cv') ? 'page' : undefined}>About</a>
+      <a href="/projects/" aria-current={Astro.url.pathname.startsWith('/projects') || Astro.url.pathname.startsWith('/work') ? 'page' : undefined}>Projects</a>
+      <a href="/blog/" aria-current={Astro.url.pathname.startsWith('/blog') ? 'page' : undefined}>Blog</a>
       <button class="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
     </nav>
   </header>
   <main><slot /></main>
   <footer class="foot">
     <span>© {new Date().getFullYear()} {profile.name}</span>
-    <span><a href="/rss.xml">RSS</a></span>
+    <span class="fl"><a href="/cv/">CV</a><a href={`mailto:${profile.email}`}>Email</a><a href="/rss.xml">RSS</a></span>
   </footer>
   <script is:inline>
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' })
+      document.querySelectorAll('.rv').forEach((el) => io.observe(el))
+    }
     document.querySelector('.theme').addEventListener('click', () => {
       const r = document.documentElement
       const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches

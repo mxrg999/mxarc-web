@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro'
+import Arcs from '../components/Arcs.astro'
+import { profile, experience, img, fmtMonth } from '../lib/data'
+
+const photo = img(profile.photo, 'thumb')
+const ongoing = experience.filter((e) => !e.end && e.kind !== 'other')
+const recent = experience.filter((e) => e.kind !== 'other').slice(0, 4)
+---
+<Base title="About" description={profile.intro}>
+  <section class="page-head">
+    <div class="ph-grid">
+      <div>
+        <p class="label">About</p>
+        <h1>Hi, I’m {(profile.name || '').split(' ')[0]}.</h1>
+        <p class="headline">{profile.headline}</p>
+        {profile.intro && <p class="lead">{profile.intro}</p>}
+      </div>
+      {photo && <img class="avatar" src={photo.src} width={photo.width} height={photo.height} alt={photo.alt || profile.name} />}
+    </div>
+  </section>
+
+  <section class="rv" aria-labelledby="name-l">
+    <p class="label" id="name-l">The name</p>
+    <div class="equation" role="img" aria-label="MX plus ARC equals MXARC">
+      <div class="term"><b>MX</b><span>Max. Me.</span></div>
+      <span class="op">+</span>
+      <div class="term"><b>ARC</b><span>A storyline. They connect, begin, and sometimes end.</span></div>
+      <span class="op">=</span>
+      <div class="term res"><b>MXARC</b><span>The company, and the story it’s part of.</span></div>
+    </div>
+  </section>
+
+  {experience.length > 0 && (
+    <section id="arcs" class="rv" aria-labelledby="arcs-l">
+      <p class="label" id="arcs-l">The arcs so far</p>
+      <Arcs />
+    </section>
+  )}
+
+  {ongoing.length > 0 && (
+    <section class="rv" aria-labelledby="now-l">
+      <p class="label" id="now-l">Now</p>
+      <div class="now-list">
+        {ongoing.map((e) => (
+          <div class={`now-card k-${e.kind}`}>
+            <span class="pulse" aria-hidden="true"></span>
+            <div><b>{e.role}</b><span>{e.organization} · since {new Date(e.start).getFullYear()}</span></div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section id="work-with-me" class="rv" aria-labelledby="wwm-l">
+    <p class="label" id="wwm-l">Work with me</p>
+    {profile.services.length > 0 && (
+      <div class="grid">
+        {profile.services.map((s: any, i: number) => (<div class="tile"><span class="n">0{i + 1}</span><h3>{s.title}</h3>{s.text && <p>{s.text}</p>}</div>))}
+      </div>
+    )}
+    {profile.email && <p class="cta">Have something in mind? <a href={`mailto:${profile.email}`}>{profile.email}</a></p>}
+  </section>
+
+  {recent.length > 0 && (
+    <section class="rv" aria-labelledby="exp-l">
+      <p class="label" id="exp-l">Recently</p>
+      <div class="timeline">
+        {recent.map((e) => (
+          <div class="item">
+            <div class="when">{fmtMonth(e.start)} – {fmtMonth(e.end)}</div>
+            <div><h3>{e.role}</h3><div class="muted">{e.organization}{e.location && ` · ${e.location}`}</div></div>
+          </div>
+        ))}
+      </div>
+      <a class="back" href="/cv/">Full CV →</a>
+    </section>
+  )}
+
+  {profile.skills.length > 0 && (
+    <section class="rv" aria-labelledby="sk-l">
+      <p class="label" id="sk-l">Toolbox</p>
+      <div class="chips">{profile.skills.flatMap((s: any) => s.items).map((t: string) => <span class="tag">{t}</span>)}</div>
+    </section>
+  )}
+
+  <section class="hello rv" aria-label="Contact">
+    <p class="label">Say hello</p>
+    {profile.email && <a class="big-mail" href={`mailto:${profile.email}`}>{profile.email}</a>}
+    <div class="links">{profile.links.map((l: any) => <a href={l.url} rel="me noopener">{l.label} ↗</a>)}<a href="/contact.vcf">Save contact</a></div>
+  </section>
+</Base>

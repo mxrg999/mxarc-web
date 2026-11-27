@@ -1,0 +1,154 @@
+---
+// Landing hero visual: a live canvas of glowing arcs, one per real chapter (from the CV), plus faint echoes.
+// Arcs draw themselves in, ongoing ones carry a travelling spark, and the field tilts gently with the pointer.
+// Without JS (or with reduced motion) a static frame is drawn / the hero still reads fine.
+import { experience } from '../lib/data'
+
+const now = Date.now()
+const starts = experience.map((e) => +new Date(e.start))
+const t0 = starts.length ? Math.min(...starts) : now - 5 * 365 * 864e5
+const span = Math.max(now - t0, 1)
+const arcs = experience.map((e) => ({
+  s: (+new Date(e.start) - t0) / span,
+  e: ((e.end ? +new Date(e.end) : now) - t0) / span,
+  k: e.kind,
+  on: !e.end,
+}))
+---
+<canvas class="arcfield" data-arcs={JSON.stringify(arcs)} aria-hidden="true"></canvas>
+<script>
+  type A = { s: number; e: number; k: string; on: boolean }
+  const cv = document.querySelector<HTMLCanvasElement>('canvas.arcfield')
+  if (cv) {
+    const ctx = cv.getContext('2d')!
+    const real: A[] = JSON.parse(cv.dataset.arcs || '[]')
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Seeded randomness so the field looks the same on every visit.
+    let seed = 7
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+
+    type L = { x1: number; x2: number; h: number; z: number; col: string; a: number; w: number; d: number; on: boolean }
+    let layers: L[] = []
+    let W = 0, H = 0, base = 0
+    const css = getComputedStyle(document.documentElement)
+    const colour = (k: string) =>
+      k === 'work' ? css.getPropertyValue('--accent').trim() || '#6366f1'
+      : k === 'education' ? '#14b8a6' : css.getPropertyValue('--faint').trim() || '#8a909a'
+    const dark = () => {
+      const t = document.documentElement.dataset.theme
+      return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+    }
+
+    function build() {
+      const dpr = Math.min(devicePixelRatio || 1, 2)
+      W = cv!.clientWidth; H = cv!.clientHeight
+      cv!.width = W * dpr; cv!.height = H * dpr
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      base = H * (W < 640 ? 0.94 : 0.9)
+      const pad = W * 0.06, span = W - pad * 2
+      const maxH = H * (W < 640 ? 0.4 : 0.56)
+      layers = []
+      seed = 7
+      real.forEach((r, i) => {
+        const x1 = pad + r.s * span, x2 = Math.max(pad + r.e * span, x1 + 10)
+        const h = Math.min(maxH, (x2 - x1) * 0.62 + 40) * (r.k === 'other' ? 0.5 : 1)   // past chapters stay low, behind the text
+        const col = colour(r.k)
+        // the chapter itself
+        layers.push({ x1, x2, h, z: 1, col, a: r.k === 'other' ? 0.4 : 0.95, w: 2, d: i * 0.12, on: r.on })
+        // echoes: concentric ghosts that give depth
+        for (let j = 1; j <= 3; j++) {
+          const g = j * (6 + rnd() * 8)
+          layers.push({ x1: x1 - g, x2: x2 + g, h: h + g * 1.4, z: 1 + j * 0.35, col, a: 0.22 / j, w: 1, d: i * 0.12 + j * 0.08, on: false })
+        }
+      })
+      // a sky of tiny faint arcs
+      const n = W < 640 ? 18 : 36
+      for (let i = 0; i < n; i++) {
+        const x1 = rnd() * W, w = 20 + rnd() * 160
+        layers.push({ x1, x2: x1 + w, h: w * (0.3 + rnd() * 0.5), z: 0.3 + rnd() * 0.5, col: colour(rnd() < 0.5 ? 'work' : 'education'), a: 0.08 + rnd() * 0.1, w: 1, d: 0.4 + rnd() * 0.8, on: false })
+      }
+      layers.sort((a, b) => a.z - b.z)
+    }
+
+    // Cubic arc from foot to foot, same shape as the CV arcs.
+    const pt = (l: L, t: number, ox: number, oy: number) => {
+      const x0 = l.x1 + ox, x3 = l.x2 + ox, y0 = base + oy, yc = base - l.h * 1.33 + oy
+      const u = 1 - t
+      return [u * u * u * x0 + 3 * u * u * t * x0 + 3 * u * t * t * x3 + t * t * t * x3,
+              u * u * u * y0 + 3 * u * u * t * yc + 3 * u * t * t * yc + t * t * t * y0]
+    }
+
+    let mx = 0, my = 0, tx = 0, ty = 0, t0 = performance.now(), raf = 0, visible = true
+    function frame(now: number) {
+      const t = still ? 99 : (now - t0) / 1000
+      mx += (tx - mx) * 0.05; my += (ty - my) * 0.05
+      ctx.clearRect(0, 0, W, H)
+      const dk = dark()
+      ctx.globalCompositeOperation = dk ? 'lighter' : 'source-over'
+      ctx.lineCap = 'round'
+      for (const l of layers) {
+        const p = Math.min(1, Math.max(0, (t - l.d) / 1.6))           // draw-in progress
+        if (p <= 0) continue
+        const e = 1 - Math.pow(1 - p, 3)
+        const breathe = 1 + Math.sin(t * 0.6 + l.x1 * 0.01) * 0.015
+        const ox = mx * 26 * l.z, oy = my * 10 * l.z
+        const lh = l.h
+        l.h = lh * breathe
+        const steps = 48, end = Math.max(1, Math.round(steps * e))
+        ctx.beginPath()
+        for (let s = 0; s <= end; s++) {
+          const [x, y] = pt(l, s / steps, ox, oy)
+          s ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
+        }
+        ctx.strokeStyle = l.col
+        if (l.z === 1 && dk) {                                        // soft glow pass for the real chapters
+          ctx.globalAlpha = l.a * 0.25; ctx.lineWidth = l.w * 6; ctx.stroke()
+        }
+        ctx.globalAlpha = l.a * (dk ? 1 : 0.85); ctx.lineWidth = l.w; ctx.stroke()
+        if (l.z === 1) {                                              // feet
+          const [fx, fy] = pt(l, 0, ox, oy)
+          ctx.fillStyle = l.col; ctx.beginPath(); ctx.arc(fx, fy, 2.6, 0, 7); ctx.fill()
+        }
+        if (l.on && p >= 1) {                                         // ongoing: spark travels the arc, pulse at now
+          const st = (t * 0.18 + l.x1 * 0.001) % 1
+          const [sx, sy] = pt(l, st, ox, oy)
+          const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, 14)
+          gr.addColorStop(0, l.col); gr.addColorStop(1, /^#[0-9a-f]{6}$/i.test(l.col) ? l.col + '00' : 'rgba(0,0,0,0)')
+          ctx.globalAlpha = 0.9; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, 14, 0, 7); ctx.fill()
+          const [nx, ny] = pt(l, 1, ox, oy)
+          const r = 4 + (Math.sin(t * 2.6) + 1) * 2.5
+          ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(nx, ny, r + 4, 0, 7); ctx.fillStyle = l.col; ctx.fill()
+          ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(nx, ny, 3.6, 0, 7); ctx.fill()
+        }
+        l.h = lh
+      }
+      ctx.globalAlpha = 1
+      ctx.globalCompositeOperation = 'source-over'
+      // baseline that fades out at both ends
+      const g = ctx.createLinearGradient(0, 0, W, 0)
+      g.addColorStop(0, 'transparent'); g.addColorStop(0.5, css.getPropertyValue('--faint').trim() || '#888'); g.addColorStop(1, 'transparent')
+      ctx.globalAlpha = 0.4; ctx.strokeStyle = g; ctx.lineWidth = 1
+      ctx.beginPath(); ctx.moveTo(0, base + my * 10); ctx.lineTo(W, base + my * 10); ctx.stroke(); ctx.globalAlpha = 1
+      if (!still && visible) raf = requestAnimationFrame(frame)
+    }
+
+    build()
+    addEventListener('resize', () => { build(); if (still) frame(performance.now()) })
+    addEventListener('pointermove', (e) => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5 }, { passive: true })
+    // phones: tilt instead of pointer, if the browser gives it without asking
+    addEventListener('deviceorientation', (e) => {
+      if (e.gamma == null || e.beta == null) return
+      tx = Math.max(-0.5, Math.min(0.5, e.gamma / 60)); ty = Math.max(-0.5, Math.min(0.5, (e.beta - 40) / 80))
+    }, { passive: true })
+    new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting
+      if (visible && !still) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame) }
+    }).observe(cv)
+    // re-colour when the theme toggle flips
+    new MutationObserver(() => { build(); if (still) frame(performance.now()) }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    frame(performance.now())
+  }
+</script>
+<style>
+  .arcfield { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
