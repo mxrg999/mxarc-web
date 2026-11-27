@@ -29,8 +29,6 @@ Nothing on CT 670 is reachable from the internet; the builder only uploads finis
 ## Go live
 Done 2026-11-27: Cloudflare API token `mxarc-pages` (DNS Edit on mxarc.com + Cloudflare Pages Edit, expires 2027-11-27) saved in `/opt/web/.env` by `~/setup-mxarc-cloudflare.sh` (account ID read from the zone); Pages project **`mxarc`** created (`mxarc.pages.dev`, no deployment yet).
 
-Remaining, when the content is approved:
-1. Set `CF_DEPLOY=1` in `/opt/web/.env`, `docker-compose up -d builder` → every build also deploys.
-2. Attach the custom domains `mxarc.com` + `www.mxarc.com` to the project (Pages API `POST /accounts/{id}/pages/projects/mxarc/domains`; the token can also create the DNS records).
+**Live since 2026-11-27.** `CF_DEPLOY=1` in `/opt/web/.env`: every CMS save / builder start builds and deploys to Pages. Custom domains `mxarc.com` + `www.mxarc.com` attached; DNS = proxied CNAMEs to `mxarc.pages.dev` (email MX/SPF/DKIM records untouched). To pause publishing: set `CF_DEPLOY=0` and `docker-compose up -d builder` (the live site stays as last deployed).
 
 Secrets (`/opt/web/.env`): Postgres password, Payload secret, build token (generated on the CT), Cloudflare token (Max). Never in git.
