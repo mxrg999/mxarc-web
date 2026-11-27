@@ -1,68 +1,13 @@
 ---
-// Landing: one full-screen moment (live arcs + wordmark), then a few doors. Details live on /about and /projects.
+// Landing-only for now: just the arc core. The fuller landing is parked in _index-full.astro.
 import Base from '../layouts/Base.astro'
 import ArcField from '../components/ArcField.astro'
-import { profile, projects, experience, posts } from '../lib/data'
-
-const ongoing = experience.filter((e) => !e.end && e.kind !== 'other')
-const since = (d: string) => new Date(d).getFullYear()
-const first = (profile.name || '').split(' ')[0]
-const doors = [
-  { href: '/about/', t: 'About', s: `Who ${first} is, the arcs so far, and how to work together.` },
-  { href: '/projects/', t: 'Projects', s: projects.length ? 'Things I’m building and have built.' : 'New arcs being drawn. First ones land soon.' },
-  posts.length
-    ? { href: '/blog/', t: 'Writing', s: 'Notes, ideas and things I learn.' }
-    : { href: '/cv/', t: 'CV', s: 'Work and studies, printable.' },
-]
+import { profile } from '../lib/data'
 ---
 <Base landing>
-  <section class="stage" aria-label="Intro">
-    <ArcField />
-    <div class="stage-in">
-      <p class="kicker rise" style="--d:.1s"><span class="dot"></span>{profile.location || 'Gothenburg, Sweden'}</p>
-      <h1 class="mark rise" style="--d:.2s" aria-label={profile.siteTitle}><span class="mx">MX</span><span class="arc">ARC</span></h1>
-      <p class="who rise" style="--d:.35s"><b>{profile.name}</b>. {profile.headline}</p>
-      <p class="line rise" style="--d:.5s">Life is made of arcs. These are mine.</p>
-      <div class="ctas rise" style="--d:.65s">
-        <a class="pill solid" href="/about/">About me</a>
-        <a class="pill" href="/projects/">Projects</a>
-      </div>
-    </div>
-    <a class="scroll" href="#now" aria-label="Scroll down"><span></span></a>
+  <section class="stage core" aria-label={profile.siteTitle}>
+    <ArcField peak={0.4} />
+    <h1 class="mark rise" style="--d:.3s" aria-label={profile.siteTitle}><span class="mx">MX</span><span class="arc">ARC</span></h1>
+    {profile.email && <a class="corner rise" style="--d:1.6s" href={`mailto:${profile.email}`}>{profile.email}</a>}
   </section>
-
-  <div class="after">
-    {ongoing.length > 0 && (
-      <section id="now" class="rv" aria-labelledby="now-l">
-        <p class="label" id="now-l">On arc right now</p>
-        <div class="now-list">
-          {ongoing.map((e) => (
-            <div class={`now-card k-${e.kind}`}>
-              <span class="pulse" aria-hidden="true"></span>
-              <div><b>{e.role}</b><span>{e.organization} · since {since(e.start)}</span></div>
-            </div>
-          ))}
-        </div>
-      </section>
-    )}
-
-    <nav class="panels rv" aria-label="Explore">
-      {doors.map((d, i) => (
-        <a class="panel" href={d.href}>
-          <span class="n">0{i + 1}</span>
-          <span class="pt">{d.t}<i aria-hidden="true">→</i></span>
-          <span class="ps">{d.s}</span>
-        </a>
-      ))}
-    </nav>
-
-    <section class="hello rv" aria-label="Contact">
-      <p class="label">Say hello</p>
-      {profile.email && <a class="big-mail" href={`mailto:${profile.email}`}>{profile.email}</a>}
-      <div class="links">
-        {profile.links.map((l: any) => <a href={l.url} rel="me noopener">{l.label} ↗</a>)}
-        <a href="/contact.vcf">Save contact</a>
-      </div>
-    </section>
-  </div>
 </Base>

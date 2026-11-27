@@ -4,6 +4,9 @@
 // Without JS (or with reduced motion) a static frame is drawn / the hero still reads fine.
 import { experience } from '../lib/data'
 
+interface Props { peak?: number }   // max arc height as a share of the canvas height (desktop)
+const { peak = 0.56 } = Astro.props
+
 const now = Date.now()
 const starts = experience.map((e) => +new Date(e.start))
 const t0 = starts.length ? Math.min(...starts) : now - 5 * 365 * 864e5
@@ -15,7 +18,7 @@ const arcs = experience.map((e) => ({
   on: !e.end,
 }))
 ---
-<canvas class="arcfield" data-arcs={JSON.stringify(arcs)} aria-hidden="true"></canvas>
+<canvas class="arcfield" data-arcs={JSON.stringify(arcs)} data-peak={peak} aria-hidden="true"></canvas>
 <script>
   type A = { s: number; e: number; k: string; on: boolean }
   const cv = document.querySelector<HTMLCanvasElement>('canvas.arcfield')
@@ -46,7 +49,8 @@ const arcs = experience.map((e) => ({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       base = H * (W < 640 ? 0.94 : 0.9)
       const pad = W * 0.06, span = W - pad * 2
-      const maxH = H * (W < 640 ? 0.4 : 0.56)
+      const pk = Number(cv!.dataset.peak) || 0.56
+      const maxH = H * (W < 640 ? pk * 0.72 : pk)
       layers = []
       seed = 7
       real.forEach((r, i) => {

@@ -4,6 +4,8 @@ import '../styles/site.css'
 
 interface Props { title?: string; description?: string; image?: string | null; type?: string; bare?: boolean; landing?: boolean }
 const { title, description, image, type = 'website', bare = false, landing = false } = Astro.props
+// Landing-only mode: the other pages are parked as _*.astro (Astro skips them). Flip to true and rename them back to re-open.
+const FULL_SITE = false
 const pageTitle = title ? `${title} · ${profile.siteTitle}` : `${profile.name} · ${profile.siteTitle}`
 const desc = description || profile.siteDescription || profile.intro
 const canonical = new URL(Astro.url.pathname, Astro.site)
@@ -23,7 +25,7 @@ const ogImage = image ? new URL(image, Astro.site).href : null
   <meta property="og:url" content={canonical} />
   {ogImage && <meta property="og:image" content={ogImage} />}
   <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
-  <link rel="alternate" type="application/rss+xml" title={`${profile.siteTitle} blog`} href="/rss.xml" />
+  {FULL_SITE && <link rel="alternate" type="application/rss+xml" title={`${profile.siteTitle} blog`} href="/rss.xml" />}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
@@ -37,16 +39,18 @@ const ogImage = image ? new URL(image, Astro.site).href : null
   <header class="top">
     <a class="brand" href="/">{profile.siteTitle}</a>
     <nav>
+      {FULL_SITE && (<>
       <a href="/about/" aria-current={Astro.url.pathname.startsWith('/about') || Astro.url.pathname.startsWith('/cv') ? 'page' : undefined}>About</a>
       <a href="/projects/" aria-current={Astro.url.pathname.startsWith('/projects') || Astro.url.pathname.startsWith('/work') ? 'page' : undefined}>Projects</a>
       <a href="/blog/" aria-current={Astro.url.pathname.startsWith('/blog') ? 'page' : undefined}>Blog</a>
+      </>)}
       <button class="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
     </nav>
   </header>
   <main><slot /></main>
   <footer class="foot">
     <span>© {new Date().getFullYear()} {profile.name}</span>
-    <span class="fl"><a href="/cv/">CV</a><a href={`mailto:${profile.email}`}>Email</a><a href="/rss.xml">RSS</a></span>
+    <span class="fl">{FULL_SITE && <a href="/cv/">CV</a>}<a href={`mailto:${profile.email}`}>Email</a>{FULL_SITE && <a href="/rss.xml">RSS</a>}</span>
   </footer>
   <script is:inline>
     if ('IntersectionObserver' in window) {

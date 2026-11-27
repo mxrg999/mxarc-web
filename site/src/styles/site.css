@@ -232,3 +232,10 @@ a.card:hover { transform: translateY(-3px); border-color: var(--accent); color: 
   .js .rv { opacity: 1; transform: none; transition: none; }
 }
 @media print { .stage canvas, .scroll { display: none; } }
+
+/* landing-only "arc core" */
+.landing .top, .landing .foot { display: none; }
+.stage.core { align-items: center; justify-content: center; height: 100vh; height: 100svh; }
+.core .mark { position: relative; z-index: 2; margin: 0 0 22vh; font-size: clamp(76px, 19vw, 230px); text-align: center; pointer-events: none; }
+.corner { position: absolute; z-index: 2; left: 50%; bottom: 20px; translate: -50% 0; font-size: 13px; letter-spacing: .06em; color: var(--faint); text-decoration: none; }
+.corner:hover { color: var(--accent); }
