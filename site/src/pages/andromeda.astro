@@ -33,13 +33,11 @@ const lines = [
       <p class="g-at rise" style={`--d:${1.3 + lines.length * 0.15}s`} data-at={p.at}>Updated <span>recently</span> · refreshes every 2 h</p>
     </div>
     <button class="sr-only" type="button" id="nova-open">About NOVA</button>
-    <aside class="nova" id="nova" hidden aria-labelledby="nova-t">
+    <aside class="nova" id="nova" hidden aria-live="polite">
       <button class="nova-x" type="button" aria-label="Close">×</button>
-      <p class="nova-k">You found a nova</p>
-      <h2 id="nova-t">NOVA</h2>
-      <p><b>The algorithm, but working for you.</b></p>
-      <p>A personal operating system I’m building at MXARC. It reads the things you connect, understands what you’ve committed to, and decides what deserves your attention right now. Every item comes with a reason, and the feed ends.</p>
-      <p class="nova-f">Early days. Parts of it already run in this galaxy.</p>
+      <p class="nova-k"></p>
+      <h2></h2>
+      <p class="nova-d"></p>
     </aside>
   </section>
 </Base>
@@ -104,18 +102,57 @@ const lines = [
   let sparks: { a: number; t: number }[] = []
   let lastSpark = 0
 
-  const NOVA: { r: number; a: number; x?: number; y?: number; hover?: boolean } = { r: 0.74, a: 2.3 }
-  const card = document.getElementById('nova')!
-  const openNova = (v: boolean) => { card.hidden = !v; if (v) (card.querySelector('.nova-x') as HTMLElement).focus() }
-  const near = (e: PointerEvent | MouseEvent) => {
-    const b = cv.getBoundingClientRect()
-    return NOVA.x != null && Math.hypot(e.clientX - b.left - NOVA.x, e.clientY - b.top - NOVA.y!) < 26
+  // Hidden notes: click a server, the core, or one of the small flaring stars. Short pitches, nothing sensitive.
+  const INFO: Record<string, [string, string, string]> = {
+    nova: ['You found a nova', 'NOVA', 'The algorithm, but working for you. Coming soon.'],
+    compute0: ['A server', 'The keeper', 'Backups, the gateway, and the glue that holds it all together.'],
+    compute1: ['A server', 'The workshop', 'A GPU and room to try things. New ideas start here.'],
+    compute: ['A server', 'A server', 'Quietly doing its job.'],
+    storage: ['A server', 'The memory', 'Everything worth keeping, snapshotted every hour.'],
+    core: ['The core', 'The mind', 'Local AI models. Thinks without leaving the house.'],
+    site: ['A small star', 'mxarc.com', 'This site. Built here, sent out to the world.'],
+    voice: ['A small star', 'The voice', 'A voice assistant that runs at home, in English and Swedish.'],
+    arc: ['A small star', 'ARC', 'Every chapter is an arc. This is one of them.'],
   }
-  cv.addEventListener('click', (e) => { if (near(e)) openNova(true) })
-  cv.addEventListener('pointermove', (e) => { NOVA.hover = near(e); cv.style.cursor = NOVA.hover ? 'pointer' : '' })
-  card.querySelector('.nova-x')!.addEventListener('click', () => openNova(false))
-  document.getElementById('nova-open')!.addEventListener('click', () => openNova(true))
-  addEventListener('keydown', (e) => { if (e.key === 'n' || e.key === 'N') openNova(card.hidden); if (e.key === 'Escape') openNova(false) })
+  type Hidden = { id: string; r: number; a: number; col: string; every: number; x?: number; y?: number }
+  const HIDDEN: Hidden[] = [
+    { id: 'nova', r: 0.74, a: 2.3, col: '253,224,71', every: 9 },
+    { id: 'site', r: 0.8, a: 5.1, col: '165,180,252', every: 13 },
+    { id: 'voice', r: 0.58, a: 4.0, col: '94,234,212', every: 17 },
+    { id: 'arc', r: 0.86, a: 0.9, col: '244,114,182', every: 23 },
+  ]
+  const card = document.getElementById('nova')!
+  const show = (id: string | null) => {
+    if (!id) { card.hidden = true; return }
+    const [k, t, d] = INFO[id] || INFO.compute
+    card.querySelector('.nova-k')!.textContent = k
+    card.querySelector('h2')!.textContent = t
+    card.querySelector('.nova-d')!.textContent = d
+    card.dataset.id = id
+    card.hidden = false
+  }
+  const hit = (e: MouseEvent): string | null => {
+    const b = cv.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top
+    const d = (x?: number, y?: number) => (x == null ? 1e9 : Math.hypot(px - x, py - y!))
+    for (const h of HIDDEN) if (d(h.x, h.y) < 24) return h.id
+    let ci = 0
+    for (const s of stars as any[]) {
+      const id = s.kind === 'storage' ? 'storage' : `compute${ci++}`
+      if (d(s.x, s.y) < 26) return INFO[id] ? id : 'compute'
+    }
+    const [gx, gy] = proj(0, 0)
+    if (d(gx, gy) < 34) return 'core'
+    return null
+  }
+  let hoverId: string | null = null
+  cv.addEventListener('click', (e) => show(hit(e)))
+  cv.addEventListener('pointermove', (e) => { hoverId = hit(e); cv.style.cursor = hoverId ? 'pointer' : '' })
+  card.querySelector('.nova-x')!.addEventListener('click', () => show(null))
+  document.getElementById('nova-open')!.addEventListener('click', () => show('nova'))
+  addEventListener('keydown', (e) => {
+    if (e.key === 'n' || e.key === 'N') show(card.hidden || card.dataset.id !== 'nova' ? 'nova' : null)
+    if (e.key === 'Escape') show(null)
+  })
 
   let t0 = performance.now(), raf = 0
   function frame(now: number) {
@@ -195,17 +232,17 @@ const lines = [
       ctx.beginPath(); ctx.ellipse(x, y, 3 + s.t * 22, (3 + s.t * 22) * TILT, ROT, 0, 7); ctx.stroke()
     }
 
-    // the nova: a faint star in the outer disc that flares every ~9 s. Click/tap it (or press N).
-    {
-      const [x, y] = proj(NOVA.r, NOVA.a + t * 0.05 / Math.sqrt(NOVA.r + 0.08))
-      NOVA.x = x; NOVA.y = y
-      const ph = (t % 9) / 9, fl = ph < 0.12 ? Math.sin((ph / 0.12) * Math.PI) : 0
-      const glow = 0.35 + fl * 0.65 + (NOVA.hover ? 0.4 : 0)
-      g = ctx.createRadialGradient(x, y, 0, x, y, 10 + fl * 26)
-      g.addColorStop(0, `rgba(253,224,71,${glow})`); g.addColorStop(1, 'rgba(253,224,71,0)')
-      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 10 + fl * 26, 0, 7); ctx.fill()
-      ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(x, y, 1.6 + fl * 1.6, 0, 7); ctx.fill()
-      if (fl > 0) { ctx.globalAlpha = fl * 0.6; ctx.strokeStyle = '#fde047'; ctx.beginPath(); ctx.arc(x, y, 6 + (ph / 0.12) * 30, 0, 7); ctx.stroke() }
+    // hidden stars: faint, each flaring on its own rhythm. Click/tap one (N opens the nova).
+    for (const h of HIDDEN) {
+      const [x, y] = proj(h.r, h.a + t * 0.05 / Math.sqrt(h.r + 0.08))
+      h.x = x; h.y = y
+      const ph = (t % h.every) / h.every, fl = ph < 0.1 ? Math.sin((ph / 0.1) * Math.PI) : 0
+      const glow = 0.3 + fl * 0.7 + (hoverId === h.id ? 0.4 : 0)
+      g = ctx.createRadialGradient(x, y, 0, x, y, 10 + fl * 24)
+      g.addColorStop(0, `rgba(${h.col},${glow})`); g.addColorStop(1, `rgba(${h.col},0)`)
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 10 + fl * 24, 0, 7); ctx.fill()
+      ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(x, y, 1.4 + fl * 1.6, 0, 7); ctx.fill()
+      if (fl > 0) { ctx.globalAlpha = fl * 0.6; ctx.strokeStyle = `rgb(${h.col})`; ctx.beginPath(); ctx.arc(x, y, 6 + (ph / 0.1) * 28, 0, 7); ctx.stroke() }
     }
 
     ctx.globalAlpha = 1
@@ -241,16 +278,15 @@ const lines = [
   @media (prefers-reduced-motion: reduce) { .beat { animation: none; } }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .sr-only:focus { width: auto; height: auto; clip: auto; z-index: 4; top: 12px; right: 12px; padding: 6px 10px; background: #111; color: #fde047; border: 1px solid #333; border-radius: 8px; }
-  .nova { position: absolute; z-index: 5; top: max(20px, 8vh); right: max(20px, 6vw); width: min(360px, calc(100% - 40px)); padding: 20px 22px;
+  .nova { position: absolute; z-index: 5; top: max(20px, 8vh); right: max(20px, 6vw); width: min(320px, calc(100% - 40px)); padding: 18px 22px;
     border-radius: 16px; background: rgba(10, 11, 18, .78); border: 1px solid rgba(253, 224, 71, .28); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     box-shadow: 0 0 60px rgba(253, 224, 71, .08); animation: nova-in .5s cubic-bezier(.2,.7,.2,1); }
   .nova[hidden] { display: none; }
   @keyframes nova-in { from { opacity: 0; transform: translateY(8px) scale(.98); filter: blur(4px); } }
-  .nova h2 { font-size: 26px; letter-spacing: .12em; margin: 0 0 8px; color: #fde68a; }
+  .nova h2 { font-size: 24px; letter-spacing: .06em; margin: 0 0 6px; color: #fde68a; }
   .nova p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.55; color: #cfd5df; }
-  .nova b { color: #fff; }
   .nova-k { font-size: 11px !important; letter-spacing: .16em; text-transform: uppercase; color: #a39a6b !important; margin-bottom: 6px !important; }
-  .nova-f { color: #8b93a1 !important; font-size: 13px !important; margin: 0 !important; }
+  .nova-d { margin: 0 !important; }
   .nova-x { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: #8b93a1; font-size: 22px; cursor: pointer; line-height: 1; padding: 4px 8px; }
   .nova-x:hover { color: #fde047; }
   @media (max-width: 700px) { .nova { top: 16px; right: 16px; left: 16px; width: auto; } }
