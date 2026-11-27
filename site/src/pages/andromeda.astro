@@ -74,6 +74,7 @@ const lines = [
     const mobile = W < 700
     R = Math.min(W * (mobile ? 0.62 : 0.44), H * (mobile ? 0.42 : 0.7))
     cx = mobile ? W * 0.5 : W * 0.62; cy = mobile ? H * 0.36 : H * 0.48
+    NEXUS.x = mobile ? W * 0.14 : W * 0.2; NEXUS.y = mobile ? H * 0.07 : H * 0.17
     seed = 42; dots = []
     const N = mobile ? 1800 : 3400, arms = 2
     for (let i = 0; i < N; i++) {
@@ -104,23 +105,18 @@ const lines = [
 
   // Hidden notes: click a server, the core, or one of the small flaring stars. Short pitches, nothing sensitive.
   const INFO: Record<string, [string, string, string]> = {
-    nova: ['You found a nova', 'NOVA', 'The algorithm, but working for you. Coming soon.'],
-    compute0: ['A server', 'The keeper', 'Backups, the gateway, and the glue that holds it all together.'],
-    compute1: ['A server', 'The workshop', 'A GPU and room to try things. New ideas start here.'],
+    nova: ['You found a nova', 'NOVA', 'The algorithm, but working for you.'],
+    Orion: ['A server', 'Orion', 'Backups, the gateway, and the glue that holds it all together.'],
+    Vega: ['A server', 'Vega', 'A GPU and room to try things. New ideas start here.'],
     compute: ['A server', 'A server', 'Quietly doing its job.'],
-    storage: ['A server', 'The memory', 'Everything worth keeping, snapshotted every hour.'],
+    storage: ['Storage', 'The memory', 'Everything worth keeping, snapshotted every hour.'],
     core: ['The core', 'The mind', 'Local AI models. Thinks without leaving the house.'],
-    site: ['A small star', 'mxarc.com', 'This site. Built here, sent out to the world.'],
-    voice: ['A small star', 'The voice', 'A voice assistant that runs at home, in English and Swedish.'],
-    arc: ['A small star', 'ARC', 'Every chapter is an arc. This is one of them.'],
+    nexus: ['Another network', 'Nexus', 'A shared learning lab. Lives in its own network.'],
   }
   type Hidden = { id: string; r: number; a: number; col: string; every: number; x?: number; y?: number }
-  const HIDDEN: Hidden[] = [
-    { id: 'nova', r: 0.74, a: 2.3, col: '253,224,71', every: 9 },
-    { id: 'site', r: 0.8, a: 5.1, col: '165,180,252', every: 13 },
-    { id: 'voice', r: 0.58, a: 4.0, col: '94,234,212', every: 17 },
-    { id: 'arc', r: 0.86, a: 0.9, col: '244,114,182', every: 23 },
-  ]
+  const HIDDEN: Hidden[] = [{ id: 'nova', r: 0.74, a: 2.3, col: '253,224,71', every: 9 }]
+  // Nexus sits outside the galaxy: a small, far-away neighbour (fixed on screen, set in build()).
+  const NEXUS: { x: number; y: number } = { x: 0, y: 0 }
   const card = document.getElementById('nova')!
   const show = (id: string | null) => {
     if (!id) { card.hidden = true; return }
@@ -135,10 +131,9 @@ const lines = [
     const b = cv.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top
     const d = (x?: number, y?: number) => (x == null ? 1e9 : Math.hypot(px - x, py - y!))
     for (const h of HIDDEN) if (d(h.x, h.y) < 24) return h.id
-    let ci = 0
+    if (d(NEXUS.x, NEXUS.y) < 28) return 'nexus'
     for (const s of stars as any[]) {
-      const id = s.kind === 'storage' ? 'storage' : `compute${ci++}`
-      if (d(s.x, s.y) < 26) return INFO[id] ? id : 'compute'
+      if (d(s.x, s.y) < 26) return s.kind === 'storage' ? 'storage' : s.name && INFO[s.name] ? s.name : 'compute'
     }
     const [gx, gy] = proj(0, 0)
     if (d(gx, gy) < 34) return 'core'
@@ -210,6 +205,7 @@ const lines = [
       // cross flare
       ctx.globalAlpha = 0.35 + pu * 0.3; ctx.strokeStyle = `rgb(${col})`; ctx.lineWidth = 1
       ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.lineTo(x + 14, y); ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14); ctx.stroke()
+      if (s.name) { ctx.globalAlpha = 0.75; ctx.fillStyle = '#c7d2fe'; ctx.font = '12px ui-sans-serif, system-ui, sans-serif'; ctx.fillText(s.name, x + 12, y - 10) }
       if (s.kind === 'storage' && P.backup_ok) {             // a quiet ring of memory around storage
         ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.ellipse(x, y, 18, 18 * TILT, ROT, 0, 7); ctx.stroke()
       }
@@ -230,6 +226,16 @@ const lines = [
       const [x, y] = proj(1.12, s.a)
       ctx.globalAlpha = (1 - s.t / 0.9) * 0.8; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1
       ctx.beginPath(); ctx.ellipse(x, y, 3 + s.t * 22, (3 + s.t * 22) * TILT, ROT, 0, 7); ctx.stroke()
+    }
+
+    // Nexus: a tiny separate galaxy far away, in its own network
+    {
+      const { x, y } = NEXUS, k = 0.5 + Math.sin(t * 0.8) * 0.15 + (hoverId === 'nexus' ? 0.35 : 0)
+      g = ctx.createRadialGradient(x, y, 0, x, y, 22)
+      g.addColorStop(0, `rgba(244,114,182,${0.45 * k})`); g.addColorStop(1, 'rgba(244,114,182,0)')
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, 22, 9, -0.6, 0, 7); ctx.fill()
+      ctx.fillStyle = '#fbcfe8'; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fill()
+      ctx.globalAlpha = 0.55; ctx.fillStyle = '#f9a8d4'; ctx.font = '11px ui-sans-serif, system-ui, sans-serif'; ctx.fillText('Nexus', x + 14, y + 14)
     }
 
     // hidden stars: faint, each flaring on its own rhythm. Click/tap one (N opens the nova).
